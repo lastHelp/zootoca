@@ -10,6 +10,8 @@ import { FeedingScenario } from "../src/scenarios/feedingScenario.js";
 import { FoodPopupScenario } from "../src/scenarios/foodPopupScenario.js";
 import { HungerAlertScenario } from "../src/scenarios/hungerAlertScenario.js";
 import { LightingScenario } from "../src/scenarios/lightingScenario.js";
+import { LizardScenario } from "../src/scenarios/lizardScenario.js";
+import { FEATURES } from "../src/settings.js";
 import { MovementScenario } from "../src/scenarios/movementScenario.js";
 import { PredationScenario } from "../src/scenarios/predationScenario.js";
 import { SelectionScenario } from "../src/scenarios/selectionScenario.js";
@@ -533,4 +535,27 @@ test("sniff: left mid-sniff, nothing is marked", async () => {
   scenario.revert();
   finish();
   await sniffing;
+});
+
+test("sharp sight: sees farther at once, not after the blink", async () => {
+  // The blink never ends here - the view must not wait for it.
+  let blinkDone;
+  const lizard = makeLizard({
+    addSharpSight() {
+      this.features.push(FEATURES.sharpSight);
+      return new Promise((resolve) => (blinkDone = resolve));
+    },
+  });
+  const figure = makeFigure({ lizard });
+  const { game, scenario, names } = setUp(LizardScenario, {
+    figures: [figure],
+  });
+  game.claim(figure);
+  const growing = scenario.growSharpSight(figure);
+  assert.ok(lizard.features.includes(FEATURES.sharpSight));
+  assert.ok(names().includes("vision:update"));
+  assert.ok(game.isClaimed(figure), "held while it blinks");
+  blinkDone();
+  await growing;
+  assert.equal(game.isClaimed(figure), false);
 });
