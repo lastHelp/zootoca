@@ -819,8 +819,9 @@ export class PredationScenario extends Scenario {
   }
 
   // The prey on `figure` is dead: off the field, its body left there as
-  // remains - the predator's own kill (`killedBy`, so it doesn't eat them
-  // straight after, see FeedingScenario), there for scavengers.
+  // remains (`killedBy` - who killed it), there for scavengers: a scavenger
+  // predator eats them as it moves onto the tile, if it's still hungry
+  // after the kill (see FeedingScenario).
   kill(figure, hunter) {
     const { lizard } = figure;
     const { remainsMarkers, app } = this.game;
