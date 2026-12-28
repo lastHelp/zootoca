@@ -1,0 +1,18 @@
+{
+  "name": "zootoca",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --no-warnings --test test/*.test.js",
+    "simulate": "node --no-warnings scripts/simulate.mjs"
+  },
+  "dependencies": {
+    "pixi.js": "^8.2.5"
+  },
+  "devDependencies": {
+    "vite": "^5.4.10"
+  }
+}
