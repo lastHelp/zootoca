@@ -2758,6 +2758,9 @@ export class Lizard {
   // holds it, crashes the render ("reading '_gpuData'" of null).
   addSharpSight(app, portrait = null) {
     if (this.hasSharpSight) return Promise.resolve();
+    // It sees farther at once (see visionRange) - the blink below is just
+    // how it looks.
+    this.features.push(FEATURES.sharpSight);
 
     const eyeParts = [this];
     if (portrait) eyeParts.push(portrait.parts);
@@ -2817,7 +2820,6 @@ export class Lizard {
         setOpenness(easeInOutSine(t), sharpEyeY);
         if (t < 1) return;
         getAnimator(app).remove(onTick);
-        this.features.push(FEATURES.sharpSight);
         // A burrower's eye shields onto the new eyes.
         if (this.eyeShields) {
           this.eyeShields.clear();

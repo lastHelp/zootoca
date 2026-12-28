@@ -435,14 +435,19 @@ export class LizardScenario extends Scenario {
     this.release(figure);
   }
 
-  // The lizard on `figure` blinks and opens sharp-sighted eyes (its avatar
-  // too); once they're open, it sees farther - the tiles it newly sees come
-  // out of the fog and fade active.
+  // The lizard on `figure` sees farther at once - the tiles it newly sees
+  // come out of the fog and fade active - while it blinks and opens
+  // sharp-sighted eyes (its avatar too). Its tile is held till the blink is
+  // over.
   async growSharpSight(figure) {
     const { lizard } = figure;
-    await lizard.addSharpSight(this.game.app, this.portraits.get(lizard));
+    const blink = lizard.addSharpSight(
+      this.game.app,
+      this.portraits.get(lizard),
+    );
     this.emit("lizard:hunger", lizard);
     this.emit("vision:update");
+    await blink;
     this.release(figure);
   }
 }
