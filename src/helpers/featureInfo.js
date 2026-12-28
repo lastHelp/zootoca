@@ -70,7 +70,7 @@ export const FEATURE_INFO = {
     title: "Legs",
     drawIcon: drawLizardFoot,
     description:
-      "Legs carry the lizard 2 tiles over land per move instead of 1. In the water it swims, so legs don't help there.",
+      "Legs carry the lizard 2 tiles over land per move instead of 1. In the water it swims, so legs don't help there. A sea swimmer can't grow them.",
   },
   sharpSight: {
     title: "Sharp sight",
@@ -88,79 +88,79 @@ export const FEATURE_INFO = {
     title: "Swimming",
     drawIcon: drawSwimming,
     description:
-      "The lizard may go into the shallow sea, 2 water tiles per move. A lizard with legs gets webbed feet, one without legs a paddle tail. Deep water is still out of reach.",
+      "The lizard may go into the shallow sea, 2 water tiles per move. A lizard with legs gets webbed feet, one without legs a paddle tail. Deep water is still out of reach - that takes sea swimming.",
   },
   seaSwimming: {
     title: "Sea swimming",
     drawIcon: drawSeaSwimming,
     description:
-      "A big fin rises along the back: the lizard swims out into the deep sea too, 3 water tiles per move - but it can never come back onto land. It is taken up in the water only, and a lizard on legs loses them for it.",
+      "A big fin rises along the back: the lizard swims out into the deep sea too, 3 water tiles per move - but it can never come back onto land. It is taken up in the water only, and a lizard on legs loses them for it. Not for a lizard that flies, climbs or burrows.",
   },
   fly: {
     title: "Flying",
     drawIcon: drawFly,
     description:
-      "Wings of skin out of its flanks: the lizard glides over any tile, 3 per move. It comes down on land only - over water it stays up in the air and eats only once it has landed. Hard work, so it makes the lizard need more food.",
+      "Wings of skin out of its flanks: the lizard glides over any tile, 3 per move. It comes down on land only - over water it stays up in the air and eats only once it has landed. Hard work, so it makes the lizard need more food. Taken up on land only; wings or a shell, never both, and never with sea swimming.",
   },
   climbing: {
     title: "Climbing",
     drawIcon: drawClimbing,
     description:
-      "The lizard climbs up mountains - on sharp claws if it has legs, otherwise on gripping belly scales. In a fight its claws cut into an enemy's shell.",
+      "The lizard climbs up mountains - on sharp claws if it has legs, otherwise on gripping belly scales. In a fight its claws cut into an enemy's shell. A sea swimmer can't grow it.",
   },
   shell: {
     title: "Shell",
     drawIcon: drawShell,
     description:
-      "A tortoise's carapace over its back. It is heavy: every move is 1 tile shorter (never less than 1). A lizard that ends its turn with no steps left hides in it until the next turn. In a fight it is the best cover there is.",
+      "A tortoise's carapace over its back. It is heavy: every move is 1 tile shorter (never less than 1). A lizard that ends its turn with no steps left hides in it until the next turn. A tick about to jump on it bounces off half the time, over to a tile next to it. In a fight it is the best cover there is. A shell or wings, never both.",
   },
   sniffing: {
     title: "Sniffing",
     drawIcon: drawSniffing,
     description:
-      "A forked tongue that smells out food. Selected at the start of a turn, the lizard sniffs the air: the 2 richest food tiles light up green, predators nearby red, other lizards nearby yellow - and, for a scavenger, remains brown. In a fight it smells out an enemy through some of its camouflage.",
+      "A forked tongue that smells out food. Selected at the start of a turn, the lizard sniffs the air: the 2 richest food tiles light up green; within 2 rings of tiles, predators red, other lizards yellow and ticks violet - and, for a scavenger, the 2 nearest remains brown. In a fight it smells out an enemy through some of its camouflage.",
   },
   burrowing: {
     title: "Burrowing",
     drawIcon: drawBurrowing,
     description:
-      "A tube of a body, shielded eyes and digging claws. Ending its turn in the desert or steppe, the lizard digs for food (in the sand it may turn up buried remains). Once full, it digs a burrow and stays down there until it is hungry again. In a fight on desert or steppe it can dig in on the spot and get away: the lizard stays down its burrow until the next turn - and comes out then if it is hungry.",
+      "A tube of a body, shielded eyes and digging claws. Ending its turn in the desert or steppe, the lizard digs for food (in the sand it may turn up buried remains, and now and then a feature stone). Once full, it digs a burrow and stays down there until it is hungry again. In a fight on desert or steppe it can dig in on the spot and get away: the lizard stays down its burrow until the next turn - and comes out then if it is hungry. Taken up on land only; a sea swimmer can't grow it.",
   },
   camouflage: {
     title: "Camouflage",
     drawIcon: drawCamouflage,
     description:
-      "The body takes on the colors of the ground the lizard stands on, every time it changes, and is a little see-through. In a fight it makes the lizard hard to hit. Can't be combined with venom.",
+      "The body takes on the colors of the ground the lizard stops on, every time it's a new kind of ground, and is about a third see-through. In a fight it makes the lizard hard to hit. Can't be combined with venom.",
   },
   predator: {
     title: "Predator",
     drawIcon: drawPredator,
     description:
-      "A hunter's jaws - an alligator's, an anaconda's or a monitor's head with sharp, recurved teeth and powerful jaw muscles. A hungry predator can kill a lizard on the next tile - a flyer up in the air only if it flies too - and eat it. It is the only attack feature.",
+      "A hunter's jaws - an alligator's, an anaconda's or a monitor's head with sharp, recurved teeth and powerful jaw muscles. A hungry predator can kill a lizard on the next tile once a turn - a flyer up in the air only if it flies too, never one down its burrow - and eat it. It is the only attack feature.",
   },
   venom: {
     title: "Venom",
     drawIcon: drawVenom,
     description:
-      "A warning coat: coal black with a bright pattern of dots, and a short banded tail. In a fight it makes every attack and every defense of the lizard stronger. Can't be combined with camouflage.",
+      "A warning coat: coal black with a bright pattern of dots, and a short banded tail. In a fight it makes every attack and every defense of the lizard stronger. As each phase ends it may kill one of the ticks on it (40%). Can't be combined with camouflage.",
   },
   scavenger: {
     title: "Scavenger",
     drawIcon: drawScavenger,
     description:
-      "A big, heavy-bodied lizard with a massive head and strong jaws. It eats lizard remains on the tiles it comes to. A big body takes more to fill, and a little more to fight with.",
+      "A big, heavy-bodied lizard with a massive head and strong jaws. It eats lizard remains on the tiles it comes to - even ones it dug up or killed itself. A big body takes more to fill, and a little more to fight with.",
   },
   shedding: {
     title: "Shedding",
     drawIcon: drawShedding,
     description:
-      "Every 2 phases the lizard sheds its skin before it next moves: the old skin peels off from the snout back, and the new one takes the colors of the ground it shed on. Every tick on it goes with the old skin - and what the ticks cost with them. The ticks stay on that tile and wake up once the lizard has moved on.",
+      "Every 2 phases the lizard sheds its skin before it next moves: the old skin peels off from the snout back, and the new one takes the colors of the ground it shed on (a venomous or camouflaged lizard keeps its own). Every tick on it goes with the old skin - and what the ticks cost with them. The ticks stay on that tile and wake up once the lizard has moved on.",
   },
   fatReserve: {
     title: "Fat reserve",
     drawIcon: drawFatReserve,
     description:
-      "Once full, the lizard goes on eating and puts the extra food by as fat (yellow on its food bar) - at most as much as it needs to be full. When its phase is over and its food is gone, the fat becomes food again.",
+      "Once full, the lizard goes on eating and puts the extra food by as fat (yellow on its food bar and in its +N popup) - at most as much as it needs to be full. With more than 1 fat its belly fills out. When its phase is over and its food is gone, the fat becomes food again - and at once, if a tick makes it hungrier.",
   },
 };
 
