@@ -186,21 +186,21 @@ test("feeding: eats what it needs, the tile keeps the rest", () => {
   assert.deepEqual(emitted[0], ["lizard:ate", figure, 3]);
 });
 
-test("feeding: a scavenger leaves its own fresh kill till next turn", () => {
+test("feeding: a scavenger predator eats its own fresh kill", () => {
   const lizard = makeLizard({ isScavenger: true, hunger: 10 });
   const figure = makeFigure({ lizard, remains: { killedBy: lizard } });
   const { scenario } = setUp(FeedingScenario, {
     figures: [figure],
+    foodMarkers: makeSpy(),
     remainsMarkers: {
       eat: (tile) => {
         tile.remains = null;
       },
     },
   });
-  scenario.eatWhereItStands(figure);
-  assert.equal(lizard.eaten, 0);
-  scenario.startTurn();
+  scenario.eatFood(figure);
   assert.equal(lizard.eaten, REMAINS_FOOD);
+  assert.equal(figure.remains, null);
 });
 
 const makeRemainsMarkers = () => ({
@@ -222,28 +222,6 @@ test("feeding: a scavenger eats the remains once its tile is let go of", () => {
   game.release(figure);
   game.emit("lizard:ready", figure);
   assert.equal(lizard.eaten, REMAINS_FOOD);
-});
-
-test("feeding: a saved killer still leaves its own kill alone", () => {
-  const killer = makeLizard({ isScavenger: true, hunger: 10 });
-  const world = (lizard, killedBy, memento) => ({
-    figures: [makeFigure(), makeFigure({ lizard, remains: { killedBy } })],
-    remainsMarkers: makeRemainsMarkers(),
-    memento,
-  });
-  const kills = setUp(FeedingScenario, world(killer, killer)).scenario.saveKills();
-  assert.deepEqual(kills, [[1, 1]]);
-
-  const back = makeLizard({ isScavenger: true, hunger: 10 });
-  const { game, scenario } = setUp(
-    FeedingScenario,
-    world(back, undefined, new Map([["e", kills]])),
-  );
-  game.emit("lizard:born", back);
-  game.emit("lizard:hunger", back);
-  assert.equal(back.eaten, 0);
-  scenario.startTurn();
-  assert.equal(back.eaten, REMAINS_FOOD);
 });
 
 test("remains: a dropped marker frees its picture", () => {
