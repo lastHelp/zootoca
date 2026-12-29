@@ -202,6 +202,10 @@ export const SHED_EVERY_PHASES = 2;
 
 export const TOKEN_COUNT = 3;
 
+// A "+1" dropped on a bot's tile hatches its lizard on the nearest tile it
+// may hatch on instead - no farther than this many rings away.
+export const SPAWN_NEAR_RINGS = 2;
+
 // Service tokens - not features, they do something to a lizard's features
 // instead; each one turns up in the token panel as often as any one
 // feature does (see TokenScenario). `code` - its letter in a save, apart
