@@ -1,4 +1,4 @@
-import { FEATURES } from "../class/lizard.js";
+import { FEATURES } from "../settings.js";
 
 // Features that can't be on one lizard - for a "+1" and for bots alike -
 // each one's `clashes` (see FEATURES), either way round.

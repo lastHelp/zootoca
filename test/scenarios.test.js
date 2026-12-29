@@ -14,6 +14,8 @@ import { LizardScenario } from "../src/scenarios/lizardScenario.js";
 import { FEATURES } from "../src/settings.js";
 import { MovementScenario } from "../src/scenarios/movementScenario.js";
 import { PredationScenario } from "../src/scenarios/predationScenario.js";
+import { ReductionScenario } from "../src/scenarios/reductionScenario.js";
+import { Lizard } from "../src/class/lizard.js";
 import { SelectionScenario } from "../src/scenarios/selectionScenario.js";
 import { ShedScenario } from "../src/scenarios/shedScenario.js";
 import { ShellScenario } from "../src/scenarios/shellScenario.js";
@@ -22,7 +24,7 @@ import { TailScenario } from "../src/scenarios/tailScenario.js";
 import { TickScenario } from "../src/scenarios/tickScenario.js";
 import { TurnScenario } from "../src/scenarios/turnScenario.js";
 import { REMAINS_FOOD } from "../src/helpers/remains.js";
-import { Terrain } from "../src/helpers/terrain.js";
+import { Terrain, getTerrainRules } from "../src/helpers/terrain.js";
 import { TICK_FROM_PHASE } from "../src/helpers/ticks.js";
 import { TURNS_PER_PHASE } from "../src/helpers/turns.js";
 import { makeFigure, makeLizard, makeSpy, setUp } from "./fakeGame.js";
@@ -558,4 +560,95 @@ test("sharp sight: sees farther at once, not after the blink", async () => {
   blinkDone();
   await growing;
   assert.equal(game.isClaimed(figure), false);
+});
+
+// The lizard asked for whether it may lose a feature - Lizard.canLose on a
+// stand-in with just what it reads.
+const canLose = (lizard, feature, tile) =>
+  Lizard.prototype.canLose.call(
+    { hasFeature: (f) => lizard.features.includes(f), ...lizard },
+    feature,
+    tile,
+  );
+
+test("reduction: nothing taken off - the token goes back", () => {
+  const lizard = makeLizard({ features: [FEATURES.legs] });
+  const figure = makeFigure({ lizard });
+  const slot = makeSpy();
+  const { game, scenario, emitted, names } = setUp(ReductionScenario, {
+    figures: [figure],
+  });
+  game.claim(figure);
+  scenario.start(figure, slot, "face");
+  const [, shown, removal] = emitted.find(([e]) => e === "lizard:inspect");
+  assert.equal(shown, lizard);
+  let busy = false;
+  game.emit("memento:save", { put: () => {}, busy: () => (busy = true) });
+  assert.equal(busy, true);
+  removal.onClose(false);
+  assert.deepEqual(slot.calls, [["refill", "face"]]);
+  assert.equal(game.isClaimed(figure), false);
+  assert.ok(names().includes("lizard:ready"));
+  assert.ok(!names().includes("lizard:loseFeature"));
+});
+
+test("reduction: a feature in the slot is lost once the screen closes", () => {
+  const lizard = makeLizard({ features: [FEATURES.legs, FEATURES.tail] });
+  const figure = makeFigure({ lizard, canLand: () => true });
+  lizard.canLose = (feature, tile) => canLose(lizard, feature, tile);
+  const slot = makeSpy();
+  const { scenario, emitted, names } = setUp(ReductionScenario, {
+    figures: [figure],
+  });
+  scenario.start(figure, slot, "face");
+  const [, , removal] = emitted.find(([e]) => e === "lizard:inspect");
+  assert.equal(removal.canRemove("tail"), true);
+  removal.onRemove("tail");
+  assert.ok(!names().includes("lizard:loseFeature"));
+  removal.onClose(true);
+  const lost = emitted.find(([e]) => e === "lizard:loseFeature");
+  assert.deepEqual(lost.slice(1), [figure, FEATURES.tail]);
+  assert.deepEqual(slot.calls, []);
+});
+
+test("reduction: what it stands by or is using can't go", () => {
+  // Tiles with the real terrain rules (see helpers/terrain.js).
+  const tile = (terrain, terrainTone = 0) => ({
+    terrain,
+    terrainTone,
+    canEnter(mover) {
+      return getTerrainRules(terrain).canEnter(this, mover);
+    },
+    canLand(mover) {
+      return getTerrainRules(terrain).canLand(this, mover);
+    },
+  });
+  const [sea, land, mountain] = [
+    tile(Terrain.SEA),
+    tile(Terrain.STEPPE),
+    tile(Terrain.MOUNTAIN),
+  ];
+  const swimmer = { features: [FEATURES.swimming, FEATURES.shell] };
+  assert.equal(canLose(swimmer, FEATURES.swimming, sea), false);
+  assert.equal(canLose(swimmer, FEATURES.swimming, land), true);
+  assert.equal(canLose(swimmer, FEATURES.shell, sea), true);
+  assert.equal(
+    canLose({ ...swimmer, inShell: true }, FEATURES.shell, land),
+    false,
+  );
+  assert.equal(canLose(swimmer, FEATURES.legs, land), false);
+  const climber = { features: [FEATURES.climbing, FEATURES.legs] };
+  assert.equal(canLose(climber, FEATURES.climbing, mountain), false);
+  assert.equal(canLose(climber, FEATURES.legs, mountain), true);
+  // Up in the air over the sea: anything but its wings.
+  const hovering = {
+    features: [FEATURES.fly, FEATURES.tail],
+    isAirborne: true,
+  };
+  assert.equal(canLose(hovering, FEATURES.tail, sea), true);
+  assert.equal(canLose(hovering, FEATURES.fly, sea), false);
+  // Floating on the water: not its swimming.
+  const floating = { features: [FEATURES.fly, FEATURES.swimming] };
+  assert.equal(canLose(floating, FEATURES.swimming, sea), false);
+  assert.equal(canLose(floating, FEATURES.fly, sea), true);
 });

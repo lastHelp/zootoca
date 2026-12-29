@@ -22,8 +22,9 @@ import {
   drawSniffing,
   drawSwimming,
   drawTail,
+  drawReduction,
 } from "../helpers/icons.js";
-import { TOKEN_COUNT } from "../settings.js";
+import { SERVICE_TOKENS, TOKEN_COUNT } from "../settings.js";
 
 // Tokens out of the broken rock (see addTokens): they fly to the middle of
 // the field, grown to SHOW_SCALE, wait there a moment, then fly on into
@@ -47,6 +48,10 @@ const easeInOut = (t) =>
 const BIRTH_ENABLERS = Object.values(FEATURES).filter(
   ({ enablesBirth }) => enablesBirth,
 );
+
+// What a face's token is - its feature, or its service token (see
+// SERVICE_TOKENS) - for saving it and for the tokens out of a rock.
+const tokenOf = (face) => face.feature ?? face.service;
 
 // A column of hexagon tokens in spawnPanel, dragged onto the field (see
 // DragScenario). Every token is two-sided and a click turns it over: its
@@ -82,7 +87,14 @@ const BIRTH_ENABLERS = Object.values(FEATURES).filter(
 // "lizard:growSniffing" (figure), "lizard:growBurrowing" (figure),
 // "lizard:growCamouflage" (figure), "lizard:growPredator" (figure),
 // "lizard:growVenom" (figure), "lizard:growScavenger" (figure),
-// "token:inspect" ({ feature, slot }).
+// "token:inspect" ({ feature, slot }), "token:reduce" ({ figure, slot,
+// face }).
+//
+// Besides the features, a service token (see SERVICE_TOKENS) turns up as
+// often as any one of them: the reduction token - the DNA strand with a
+// minus - dropped onto one of the player's lizards with a feature it may
+// give up, it hands the lizard over to ReductionScenario ("token:reduce").
+// It's never attached to a "+1" (it isn't a feature).
 export class TokenScenario extends Scenario {
   apply(game) {
     super.apply(game);
@@ -191,11 +203,19 @@ export class TokenScenario extends Scenario {
         atBirth: false,
       },
     ];
+    const reductionFace = {
+      service: SERVICE_TOKENS.reduction,
+      drawIcon: drawReduction,
+      canDropOn: (figure) => this.canReduceOn(figure),
+      onDrop: (figure, slot) =>
+        this.emit("token:reduce", { figure, slot, face: reductionFace }),
+    };
+    this.featureFaces.push(reductionFace);
     // A double click on a feature token tells what the feature does (see
     // FeatureInfoScenario) - the token stays as it is.
     this.featureFaces.forEach((face) => {
       face.onDoubleTap = (slot) =>
-        this.emit("token:inspect", { feature: face.feature, slot });
+        this.emit("token:inspect", { feature: tokenOf(face), slot });
     });
     this.spawnFace = {
       label: "+1",
@@ -243,7 +263,7 @@ export class TokenScenario extends Scenario {
     );
     this.on("token:pickFeatures", (count, reply) =>
       reply(
-        Array.from({ length: count }, () => this.pickFeatureFace().feature),
+        Array.from({ length: count }, () => tokenOf(this.pickFeatureFace())),
       ),
     );
     this.on("token:add", ({ features, from }) =>
@@ -263,7 +283,7 @@ export class TokenScenario extends Scenario {
       this.firstLizardDropped ? 1 : 0,
       ...slots.map((slot) => {
         if (slot.isFlipping || slot.isLocked) busy();
-        const code = featureCode(slot.faces[0].feature);
+        const code = featureCode(tokenOf(slot.faces[0]));
         const shows = slot.isEmpty ? 2 : slot.faceIndex;
         const attached = slot.entriesOf(this.spawnFace);
         if (shows === 0 && attached.length === 0) return code;
@@ -282,9 +302,8 @@ export class TokenScenario extends Scenario {
   restore([first, ...saved]) {
     this.firstLizardDropped = first === 1;
     const faceOf = (code) =>
-      this.featureFaces.find(
-        ({ feature }) => feature === featureOfCode(code),
-      ) ?? this.pickFeatureFace();
+      this.featureFaces.find((face) => tokenOf(face) === featureOfCode(code)) ??
+      this.pickFeatureFace();
     const records = saved.map((record) =>
       Array.isArray(record) ? record : [record, 0],
     );
@@ -360,7 +379,7 @@ export class TokenScenario extends Scenario {
 
     features.forEach((feature, index) => {
       const front =
-        this.featureFaces.find((face) => face.feature === feature) ??
+        this.featureFaces.find((face) => tokenOf(face) === feature) ??
         this.pickFeatureFace();
       const slot = this.createSlot(front);
       slot.hide();
@@ -502,6 +521,23 @@ export class TokenScenario extends Scenario {
       );
       slot.crush();
     }
+  }
+
+  // One of the player's lizards sitting still on its tile (as for a
+  // feature, see canGrowOn) - not down its burrow or digging - with a
+  // feature it may give up there (see Lizard.canLose): the reduction
+  // token's tiles.
+  canReduceOn(figure) {
+    const { lizard } = figure;
+    return (
+      Boolean(lizard) &&
+      !lizard.isBot &&
+      !lizard.isMoving &&
+      !lizard.inBurrow &&
+      !lizard.isDigging &&
+      !this.game.isClaimed(figure) &&
+      lizard.features.some((feature) => lizard.canLose(feature, figure))
+    );
   }
 
   // A lizard sitting still on its tile - not mid-crawl, and not already

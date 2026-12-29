@@ -25,7 +25,8 @@ const PHASE_TOKEN_RADIUS = 11;
 //
 // Listens to: "lizard:born" (lizard, portrait), "lizard:drawn" (lizard),
 // "lizard:hunger" (lizard), "lizard:steps" (lizard), "lizard:phaseTurn"
-// (lizard), "lizard:portrait" (lizard), "selection:changed" (lizard |
+// (lizard), "lizard:portrait" (lizard), "lizard:repainted" (lizard,
+// portrait), "selection:changed" (lizard |
 // null), "lizard:died" (lizard).
 // Emits: "lizard:focus" (lizard), "lizard:inspect" (lizard),
 // "token:pickFeatures" (count, reply), "token:add" ({ features, from }).
@@ -61,6 +62,11 @@ export class AvatarScenario extends Scenario {
     });
     this.on("lizard:steps", (lizard) => this.updateSteps(lizard));
     this.on("lizard:phaseTurn", (lizard) => this.updatePhase(lizard));
+    // Drawn anew (it gave up a feature, see LizardScenario.loseFeature):
+    // the new picture in its avatar.
+    this.on("lizard:repainted", (lizard, portrait) =>
+      this.repaint(lizard, portrait),
+    );
     // Its head changed shape: another part of the picture is its head.
     this.on("lizard:portrait", (lizard) =>
       this.avatars.get(lizard)?.setBounds(lizard.getHeadBounds()),
@@ -129,6 +135,10 @@ export class AvatarScenario extends Scenario {
     );
     lizardPanel.add(item);
     this.items.set(lizard, item);
+  }
+
+  repaint(lizard, portrait) {
+    this.avatars.get(lizard)?.setPicture(portrait.view, lizard.getHeadBounds());
   }
 
   removeAvatar(lizard) {

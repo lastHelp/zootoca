@@ -58,6 +58,7 @@ export const makeFigure = ({ neighbors = [], ...rest } = {}) => ({
   y: 0,
   figure: { position: { x: 0, y: 0 } },
   getNeighbors: () => neighbors,
+  canEnter: () => true,
   canLand: () => true,
   ...rest,
 });

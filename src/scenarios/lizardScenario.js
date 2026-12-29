@@ -40,10 +40,10 @@ const LIZARD_DRAW_TIMING = {
 // "lizard:growBurrowing" (figure), "lizard:growCamouflage" (figure),
 // "lizard:growPredator" (figure), "lizard:growVenom" (figure),
 // "lizard:growScavenger" (figure), "lizard:growFatReserve" (figure),
-// "lizard:growShedding" (figure),
+// "lizard:growShedding" (figure), "lizard:loseFeature" (figure, feature),
 // "lizard:hunger" (lizard) - a fat reserve's belly follows its fat.
 // Emits: "lizard:born" (lizard, portrait), "lizard:drawn" (lizard),
-// "lizard:portrait" (lizard),
+// "lizard:portrait" (lizard), "lizard:repainted" (lizard, portrait),
 // "lizard:hunger" (lizard), "lizard:ready" (figure), "vision:update".
 export class LizardScenario extends Scenario {
   apply(game) {
@@ -76,6 +76,9 @@ export class LizardScenario extends Scenario {
     // follows its fat (see Lizard.fitPaunch).
     this.on("lizard:hunger", (lizard) => this.useFat(lizard));
     this.on("lizard:growSeaSwimming", (figure) => this.growSeaSwimming(figure));
+    this.on("lizard:loseFeature", (figure, feature) =>
+      this.loseFeature(figure, feature),
+    );
     // Dead: its remains are a baked picture now (see RemainsMarkers) - the
     // lizard's own drawing goes (see Lizard.dispose).
     this.on("lizard:died", (lizard) => this.dispose(lizard));
@@ -292,6 +295,25 @@ export class LizardScenario extends Scenario {
       };
       animator.add(tick);
     });
+  }
+
+  // The lizard on `figure` gives up `feature` (a reduction token, see
+  // ReductionScenario): drawn again without it (see Lizard.loseFeature) -
+  // its avatar gets a new picture of it ("lizard:repainted") - and its food
+  // bar, steps and what it sees told anew.
+  loseFeature(figure, feature) {
+    const { lizard } = figure;
+    lizard.loseFeature(this.game.app, feature, figure.terrain);
+    if (!lizard.isBot) {
+      const portrait = lizard.createPortrait();
+      this.portraits.set(lizard, portrait);
+      this.emit("lizard:repainted", lizard, portrait);
+    }
+    this.emit("lizard:portrait", lizard);
+    this.emit("lizard:hunger", lizard);
+    this.emit("lizard:steps", lizard);
+    this.emit("vision:update");
+    this.release(figure);
   }
 
   // Draws legs onto the lizard on `figure`.

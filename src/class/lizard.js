@@ -5,6 +5,7 @@ import { getMovementStyle } from "./movementStyles.js";
 import { dropCachedLook } from "./lizardCache.js";
 import { createSmoothPath, solveTwoBoneIK } from "../helpers/geometry.js";
 import { Terrain } from "../helpers/terrain.js";
+import { moverWith } from "../helpers/features.js";
 import { TURNS_PER_PHASE } from "../helpers/turns.js";
 import { TICK_HUNGER } from "../helpers/ticks.js";
 import { drawTick } from "../helpers/icons.js";
@@ -883,6 +884,65 @@ export class Lizard {
     // inside it holds every drawn part. Mid-crawl `body` is hidden and a
     // bendable snapshot of it is shown instead - see crawlAlong().
     this.figure = new this.Container();
+    this.spine = new BodySpine(MeshRope, Rectangle, Container);
+    // Ticks it has picked up (see addTick) - their places on it, and the
+    // Graphics they're drawn on (over its outline), made with the first one.
+    this.ticks = [];
+    this.tickLayer = null;
+    this.build(features, terrain);
+    this.figure.position.set(x, y);
+
+    // Wander animation state, started via startWandering(app).
+    this.direction = Math.random() * Math.PI * 2;
+    this.speed = 0.025 + Math.random() * 0.035;
+    this.phase = Math.random() * Math.PI * 2;
+    this.tickHandler = null;
+
+    // True while crawlAlong() owns position/rotation/scale - SceneCamera leaves
+    // the lizard alone until it's back to sitting on a tile.
+    this.isMoving = false;
+    // The route tile a crawling lizard has got to, as far as what it sees
+    // goes (see MovementScenario.followSight); null when it's sitting still
+    // and sees from the tile it's on.
+    this.visionTile = null;
+
+    // Food (see helpers/food.js) the lizard has had so far, out of the
+    // `hunger` it needs to be full - see eat().
+    this.eaten = 0;
+    // Food put by as fat once it was full (a fat reserve, see eat) - at
+    // most `hunger` of it.
+    this.fat = 0;
+    // Fat put by since the last "lizard:ate" was shown (see
+    // FoodPopupScenario).
+    this.fatGained = 0;
+    // Phases left until it sheds its skin (a shedder, see ShedScenario) - 0:
+    // it sheds as it next sets off.
+    this.shedIn = SHED_EVERY_PHASES;
+
+    // Its own phase (see TURNS_PER_PHASE): how many "Next" clicks have
+    // gone by in the phase it's in (0 - TURNS_PER_PHASE - 1), and how many
+    // of its phases are over. When it has lived out one it goes hungry
+    // (or starves if it isn't full) and the turn count starts over - see
+    // StarvationScenario.
+    this.phaseTurn = 0;
+    this.phaseCount = 0;
+
+    // Steps used up this turn, out of maxSteps - see stepsLeft.
+    this.stepsSpent = 0;
+    // A predator's kills it has left this turn (see PredationScenario) -
+    // back to BITES_PER_TURN with its steps (refillSteps).
+    this.bitesLeft = BITES_PER_TURN;
+  }
+
+  // Draws the lizard with `features` into `figure` - a new `body` in it.
+  // What makes it this lizard and no other (its outline, length, bend,
+  // head, body profile, legs, eyes, tail...) is picked only the first time
+  // (??=) and kept, so drawn again without a feature (see loseFeature) it
+  // looks the same but for that. `colors` - its body's three colors, light
+  // to dark, kept from before; without them a palette is picked for
+  // `terrain` (or its coat, if it's venomous).
+  build(features, terrain, colors = null) {
+    const { scale } = this;
     this.body = new this.Container();
     this.figure.addChild(this.body);
     // Every drawn part goes in `parts`, so the waterline (see setSubmerged)
@@ -892,19 +952,18 @@ export class Lizard {
     // Half under water (see setSubmerged) - and the mask showing it.
     this.isSubmerged = false;
     this.waterline = null;
-    this.spine = new BodySpine(MeshRope, Rectangle, Container);
     this.features = [...features];
     // Webs between its toes - only if it had legs when it took up swimming
     // (born with both, or see addSwimming). Legs grown later, on a swimmer
     // that already has its paddle tail, stay plain.
     this.webbedFeet = this.hasLegs && this.canSwim;
 
-    this.outline = {
+    this.outline ??= {
       width: scale * 0.035,
       color: OUTLINE_COLORS[Math.floor(Math.random() * OUTLINE_COLORS.length)],
     };
-    this.bodyLength = 0.88 + Math.random() * 0.24;
-    this.bodyBend = (Math.random() - 0.5) * 0.18;
+    this.bodyLength ??= 0.88 + Math.random() * 0.24;
+    this.bodyBend ??= (Math.random() - 0.5) * 0.18;
 
     // A camouflaged lizard takes after its ground from the start - mountain
     // included (see CAMOUFLAGE_PALETTES).
@@ -914,12 +973,10 @@ export class Lizard {
     // with it).
     this.venomK = this.isVenomous ? 1 : 0;
     this.venomGrowth = this.venomK;
-    this.venomColor = this.isVenomous ? pickVenomColor() : null;
+    this.venomColor = this.isVenomous
+      ? (this.venomColor ?? pickVenomColor())
+      : null;
     this.venomPattern = null;
-    // Ticks it has picked up (see addTick) - their places on it, and the
-    // Graphics they're drawn on (over its outline), made with the first one.
-    this.ticks = [];
-    this.tickLayer = null;
     const palettes = this.isVenomous
       ? VENOM_PALETTES
       : ((this.canCamouflage ? CAMOUFLAGE_PALETTES[terrain] : null) ??
@@ -927,8 +984,9 @@ export class Lizard {
         BODY_PALETTES);
     // Kept: its pick among any terrain's palettes, if it camouflages later
     // (see getCamouflageColors).
-    this.paletteIndex = Math.floor(Math.random() * palettes.length);
-    const [lightColor, middleColor, darkColor] = palettes[this.paletteIndex];
+    this.paletteIndex ??= Math.floor(Math.random() * palettes.length);
+    const [lightColor, middleColor, darkColor] =
+      colors ?? palettes[this.paletteIndex % palettes.length];
     // What it looks like now: the terrain its colors are those of (see
     // camouflageTo), how opaque it is - 1 fully - and how opaque it is
     // heading to be (camoLevel); camoToken tells a change that's been taken
@@ -968,10 +1026,10 @@ export class Lizard {
       textureSpace: "global",
     });
 
-    this.neckLength = scale * (0.12 + Math.random() * 0.2);
-    this.headWidth = 0.7 + Math.random() * 0.75;
-    this.headHeight = 0.55 + Math.random() * 0.9;
-    this.headShape = {
+    this.neckLength ??= scale * (0.12 + Math.random() * 0.2);
+    this.headWidth ??= 0.7 + Math.random() * 0.75;
+    this.headHeight ??= 0.55 + Math.random() * 0.9;
+    this.headShape ??= {
       jawWidth: 0.14 + Math.random() * 0.14,
       cheekWidth: 0.25 + Math.random() * 0.2,
       topWidth: 0.03 + Math.random() * 0.13,
@@ -979,13 +1037,22 @@ export class Lizard {
       topDepth: 0.025 + Math.random() * 0.08,
     };
     // A predator's head has the shape of an alligator's or an anaconda's -
-    // headMorph (0..1) how far it's got toward it (see getHeadPolygon).
+    // headMorph (0..1) how far it's got toward it (see getHeadPolygon). A
+    // predator drawn again keeps the head it had.
+    const hadHead = this.headType;
+    const predatorHead =
+      hadHead && HEAD_TYPES[hadHead].pick !== false ? hadHead : null;
     this.headType = null;
     this.headMorph = 0;
     if (this.isPredator || this.isScavenger) {
-      this.headType = this.isPredator ? pickHeadType() : "scavenger";
+      this.headType = this.isPredator
+        ? (predatorHead ?? pickHeadType())
+        : "scavenger";
       this.headMorph = 1;
     }
+    // Everything worked out from its head's outline - worked out anew.
+    this.setHeadMorph(this.headMorph);
+    if (this.headType !== hadHead) this.teethPlan = null;
     // A scavenger's heavy body - 0 none, 1 all of it (see getBodySides).
     this.heft = this.isScavenger ? 1 : 0;
     // A fat belly - 0 none, 1 all of it (see fitPaunch).
@@ -1002,7 +1069,10 @@ export class Lizard {
       this.canBurrow || (this.headType && HEAD_TYPES[this.headType].tube)
         ? 1
         : 0;
-    const { leftSide, rightSide } = this.computeBodyProfile();
+    // Its profile picked once - drawn again, the same sides.
+    const { leftSide, rightSide } = this.bodyProfile
+      ? this.getBodySides()
+      : this.computeBodyProfile();
     // The body's rear end, where its outline closes (the profile's last
     // point, on the midline - see computeBodyProfile) - the tail grows
     // from there (see buildTail), now or later (addTail).
@@ -1078,7 +1148,6 @@ export class Lizard {
       eyeWhites,
       eyePupils,
     );
-    this.figure.position.set(x, y);
     // A sea swimmer's sail - over the parts, so the waterline (see
     // setSubmerged) never hides it: a fin sticks out of the water.
     this.fin = this.hasFeature(FEATURES.seaSwimming) ? this.buildFin() : null;
@@ -1128,47 +1197,6 @@ export class Lizard {
     this.skinDarkness = this.bellyScales ? 1 : 0;
     this.applySkinTint();
     // tailShape, tailCover, tailScales (and tailMask) are set by buildTail.
-
-    // Wander animation state, started via startWandering(app).
-    this.direction = Math.random() * Math.PI * 2;
-    this.speed = 0.025 + Math.random() * 0.035;
-    this.phase = Math.random() * Math.PI * 2;
-    this.tickHandler = null;
-
-    // True while crawlAlong() owns position/rotation/scale - SceneCamera leaves
-    // the lizard alone until it's back to sitting on a tile.
-    this.isMoving = false;
-    // The route tile a crawling lizard has got to, as far as what it sees
-    // goes (see MovementScenario.followSight); null when it's sitting still
-    // and sees from the tile it's on.
-    this.visionTile = null;
-
-    // Food (see helpers/food.js) the lizard has had so far, out of the
-    // `hunger` it needs to be full - see eat().
-    this.eaten = 0;
-    // Food put by as fat once it was full (a fat reserve, see eat) - at
-    // most `hunger` of it.
-    this.fat = 0;
-    // Fat put by since the last "lizard:ate" was shown (see
-    // FoodPopupScenario).
-    this.fatGained = 0;
-    // Phases left until it sheds its skin (a shedder, see ShedScenario) - 0:
-    // it sheds as it next sets off.
-    this.shedIn = SHED_EVERY_PHASES;
-
-    // Its own phase (see TURNS_PER_PHASE): how many "Next" clicks have
-    // gone by in the phase it's in (0 - TURNS_PER_PHASE - 1), and how many
-    // of its phases are over. When it has lived out one it goes hungry
-    // (or starves if it isn't full) and the turn count starts over - see
-    // StarvationScenario.
-    this.phaseTurn = 0;
-    this.phaseCount = 0;
-
-    // Steps used up this turn, out of maxSteps - see stepsLeft.
-    this.stepsSpent = 0;
-    // A predator's kills it has left this turn (see PredationScenario) -
-    // back to BITES_PER_TURN with its steps (refillSteps).
-    this.bitesLeft = BITES_PER_TURN;
   }
 
   // How much food the lizard needs to be full: DEFAULT_HUNGER plus what
@@ -1268,6 +1296,146 @@ export class Lizard {
     if (feature.growsOn === "sea" && !onSea) return false;
     if (feature.growsOn === "land" && onSea) return false;
     return true;
+  }
+
+  // Whether it may give up `feature` (a reduction token, see
+  // ReductionScenario) where it is, on `tile`: one it has, not in use right
+  // now (the entry's inUseWhile - one of its own states, e.g. "inShell"),
+  // and not one it stands on `tile` by - without it, it must still be able
+  // to be there (no swimming taken off it out in the water, no climbing up
+  // a mountain) and, down on it rather than up in the air over it, to stay
+  // down there (no swimming off a flyer floating on the water).
+  canLose(feature, tile) {
+    if (!this.hasFeature(feature)) return false;
+    if (feature.inUseWhile && this[feature.inUseWhile]) return false;
+    const mover = moverWith(this.features.filter((other) => other !== feature));
+    return tile.canEnter(mover) && (this.isAirborne || tile.canLand(mover));
+  }
+
+  // Gives up `feature`: drawn again without it, on the spot - everything
+  // else about it as it was (see build): its look, its colors (unless it's
+  // its coat that goes - venom's or camouflage's: then the ground's, of
+  // `terrain`), what it has eaten, its steps, ticks, a torn-off tail, its
+  // place in or over the water, in its shell. What it has eaten and its fat
+  // are cut down to what it can hold now. Its avatar's picture is made
+  // anew by whoever shows it (see createPortrait).
+  loseFeature(app, feature, terrain) {
+    if (!this.hasFeature(feature)) return;
+    const rest = this.features.filter((other) => other !== feature);
+    const coat =
+      feature.venomous || feature.camouflages
+        ? null
+        : this.bodyGradient.colorStops.map(({ color }) => color);
+    const was = {
+      ticks: this.ticks,
+      tailLost: this.tailLost && rest.some((other) => other.tail),
+      tailTurnsLeft: this.tailTurnsLeft,
+      airborne: this.isAirborne,
+      submerged: this.isSubmerged,
+      inShell: this.inShell,
+      zIndex: this.groundZIndex ?? this.figure.zIndex,
+    };
+    this.stopHover(app);
+    this.tailRegrowth?.stop();
+    if (this.tailTween) {
+      getAnimator(app).remove(this.tailTween.onTick);
+      this.tailTween.resolve();
+    }
+    this.dropPortrait();
+    // The old drawing goes - out of the look cache first (see LizardCache).
+    const old = this.body;
+    dropCachedLook(old);
+    if (old.renderGroup) old.disableRenderGroup();
+    old.removeFromParent();
+    const forgetLogs = (node) => {
+      if (Array.isArray(node.drawLog)) node.drawLog = [];
+      node.children?.forEach(forgetLogs);
+    };
+    forgetLogs(old);
+    this.waterline?.destroy({ texture: true, textureSource: true });
+    destroyTree(old);
+    // Whatever else it had drawn round its body (its walking legs, its
+    // wings and shadow in flight, a dig's ground, scent waves...) goes too -
+    // not the spine's rope, the next snapshot of it goes on (see BodySpine).
+    // Taken out by the figure itself: a recording Graphics is a Proxy (see
+    // drawRecorder), and its own removeFromParent() looks for the object
+    // under it, not the Proxy the figure holds.
+    this.figure.children
+      .filter((child) => child !== this.spine.rope)
+      .forEach((child) => {
+        forgetLogs(child);
+        this.figure.removeChild(child);
+        destroyTree(child);
+      });
+    // Its parts, all made anew by build - none left over from the feature
+    // that's gone.
+    Object.assign(this, {
+      legs: null,
+      legShape: null,
+      legScales: null,
+      legMarks: null,
+      legDots: null,
+      limbs: null,
+      gait: null,
+      walkingLegs: null,
+      walkingLegShape: null,
+      walkingLegScales: null,
+      tailShape: null,
+      tailCover: null,
+      tailScales: null,
+      tailMask: null,
+      tailNodes: null,
+      tailFit: null,
+      tailTween: null,
+      // Its new tail (if it keeps one) is drawn whole, off screen or not.
+      tailRedrawPending: false,
+      tailLost: false,
+      tailTurnsLeft: 0,
+      tailWag: 0,
+      wings: null,
+      restShadow: null,
+      bellyScales: null,
+      shell: null,
+      tongue: null,
+      scentWaves: null,
+      swimFin: null,
+      flightWingLayer: null,
+      flightWings: null,
+      flightWingShadow: null,
+      flightShadow: null,
+      shadowRope: null,
+      burrowGround: null,
+      burrowShade: null,
+      dirtClumps: null,
+      jawMuscles: null,
+      teeth: null,
+      biteMarks: null,
+      venomPattern: null,
+      venomDots: null,
+      fin: null,
+      eyeShields: null,
+      waterline: null,
+      paintWaterline: null,
+      camoFilter: null,
+      tickLayer: null,
+      ticks: [],
+      paunch: 0,
+    });
+    this.build(rest, terrain, coat);
+    this.figure.zIndex = was.zIndex;
+    this.groundZIndex = was.zIndex;
+    was.ticks.forEach((spot) => this.addTick(spot));
+    // Cut down to what it holds now - its ticks counted in (see hunger).
+    this.eaten = Math.min(this.eaten, this.hunger);
+    this.fat = this.hasFatReserve ? Math.min(this.fat, this.hunger) : 0;
+    if (was.tailLost) {
+      this.loseTail();
+      this.tailTurnsLeft = was.tailTurnsLeft;
+    }
+    if (this.hasFatReserve && this.fat > PAUNCH_FROM) this.fitPaunch(app);
+    if (was.submerged) this.setSubmerged(app, true);
+    if (was.airborne && this.canFly) this.setAirborne(app, true);
+    if (was.inShell) this.setInShell(app, true);
   }
 
   get hasLegs() {
@@ -7600,7 +7768,8 @@ export class Lizard {
     // How much of it is still there - all of it, unless it's been torn
     // off (see poseTail).
     this.tailKept = 1;
-    this.fitTail();
+    // Curled the way it was, if it's drawn again (see build).
+    this.fitTail(this.tailSide);
     // How far it's bent from lying naturally (0) to as it fits the tile (1)
     // - see bendTail.
     this.tailBend = 1;
@@ -7841,6 +8010,7 @@ export class Lizard {
   // step (see traceTail) - and tailCurled, whether that's any different
   // from lying naturally.
   fitTail(side = Math.random() < 0.5 ? -1 : 1) {
+    this.tailSide = side;
     const { scale, outline } = this;
     const apothem = this.tileRadius * Math.cos(Math.PI / 6);
     // The tile's edges, facing out - pointy-top, one every 60deg from +x
@@ -8219,7 +8389,9 @@ export class Lizard {
     // Getting legs sometimes gets just the arms (ARMS_ONLY_ODDS) - decided
     // once for the lizard, whenever its legs are (re)built.
     this.armsOnly ??= Math.random() < ARMS_ONLY_ODDS;
-    const pairs = [
+    // Their proportions picked once too - legs drawn again (see build) are
+    // the same legs.
+    this.legPairs ??= [
       { front: true, length: 0.9 + Math.random() * 0.2 },
       { front: false, length: (0.9 + Math.random() * 0.2) * 1.15 },
     ]
@@ -8231,6 +8403,7 @@ export class Lizard {
         turn: 0.55 + Math.random() * 0.35,
         toeLength: 0.9 + Math.random() * 0.25,
       }));
+    const pairs = this.legPairs;
     // Every leg's resting pose, kept for walking (see crawlAlong), with
     // the diagonal pair it steps in: a foreleg together with the hind leg
     // on the other side, the way a lizard trots.

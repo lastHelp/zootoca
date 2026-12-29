@@ -62,6 +62,15 @@ const DEFAULT_OPTIONS = {
   // Largest a lizard's local unit is blown up to.
   maxLizardScale: 6,
   tweenMs: 320,
+  // The red slot a feature is dragged into to remove it (see open's
+  // `removal`): its color, how much bigger than a token it is, how far a
+  // token must be dragged before it's picked up (a shorter press is a
+  // click), and how long the word that it's gone stays up before the
+  // screen closes.
+  removeColor: 0xe53935,
+  removeSlotScale: 1.25,
+  dragThreshold: 6,
+  messageMs: 1400,
   // Ticker driving the focus animation (app.ticker) - without one it jumps.
   ticker: null,
   onClose: () => {},
@@ -189,6 +198,23 @@ export class LizardPropertyScreen {
     this.description.visible = false;
     this.description.alpha = 0;
     this.closeButton = this.createCloseButton();
+    // The red slot features are dragged into to be removed, hidden unless
+    // there's a removal (see open), and the token being dragged meanwhile
+    // (see startDrag): { token, pointerId, from, dragging }.
+    this.removeSlot = this.createRemoveSlot();
+    this.removeSlot.view.visible = false;
+    this.press = null;
+    // What's said once a feature is gone, over everything (see
+    // showMessage).
+    this.message = new Container();
+    this.messageBackground = new Graphics();
+    this.messageText = this.createText("", 24, true);
+    this.message.addChild(this.messageBackground, this.messageText);
+    this.message.visible = false;
+    this.messageTick = null;
+    this.view.on("globalpointermove", (event) => this.dragTo(event.global));
+    this.view.on("pointerup", (event) => this.endDrag(event.global));
+    this.view.on("pointerupoutside", (event) => this.endDrag(event.global));
     this.view.addChild(
       this.background.view,
       this.backdrop,
@@ -197,8 +223,10 @@ export class LizardPropertyScreen {
       this.content,
       this.passiveTable,
       this.description,
+      this.removeSlot.view,
       this.tokenLayer,
       this.closeButton,
+      this.message,
     );
   }
 
@@ -213,9 +241,9 @@ export class LizardPropertyScreen {
   //     is now (Figure.figure.context) - drawn live, in the lizard's local
   //     units (the lizard sits on its middle), and picked up anew whenever
   //     the tile is redrawn (see syncTile);
-  //   features - [{ id, title, description, drawIcon, anchor }], anchor the
-  //     spot it shows on (the lizard's local units) or null for a passive
-  //     one;
+  //   features - [{ id, title, description, drawIcon, anchor, fixed }],
+  //     anchor the spot it shows on (the lizard's local units) or null for
+  //     a passive one; fixed - it's never dragged (see removal);
   //   waterCover - a texture laid over the lizard's picture, bent along
   //     with it (the water over a swimmer's body), or null;
   //   motion - the lizard moving its own way on the spot, or null (it
@@ -235,7 +263,14 @@ export class LizardPropertyScreen {
   //   stats - [{ drawIcon(graphics, radius), text }]: a row under the
   //     title, each value after its icon (food, steps);
   //   foodIcon(graphics, radius) - the icon of food, before what a focused
-  //     feature adds to the food the lizard needs (see FeatureInfoCard).
+  //     feature adds to the food the lizard needs (see FeatureInfoCard);
+  //   removal - a feature may be taken off (a reduction token, see
+  //     ReductionScenario), or null: a red slot shows on the right, and any
+  //     token can be dragged - into the slot it's gone. { canRemove(id) -
+  //     true, or why not (a short text, said when it's dropped there);
+  //     onRemove(id) - it's in the slot: the screen says it's gone
+  //     (showMessage) and closes; onClose(removed) - the screen's closed,
+  //     `removed` whether one went (it may be closed before, with none) }.
   // A screen already open is closed first. The textures are the screen's
   // from now on - it destroys them on close (not the tile's drawing, which
   // is only borrowed).
@@ -249,6 +284,7 @@ export class LizardPropertyScreen {
     motion = null,
     stats = [],
     foodIcon = null,
+    removal = null,
   }) {
     if (this.isOpen) this.close();
     this.data = {
@@ -260,7 +296,12 @@ export class LizardPropertyScreen {
       calm,
       motion,
       foodIcon,
+      removal,
+      // A feature has gone into the red slot (see dropInSlot).
+      removed: false,
     };
+    this.title.text = removal ? "Remove a feature" : "Lizard properties";
+    this.removeSlot.view.visible = Boolean(removal);
     this.tileView = new this.Graphics(tile.getContext());
     this.stage.addChildAt(this.tileView, 0);
     const local = this.tileView.getLocalBounds();
@@ -307,6 +348,8 @@ export class LizardPropertyScreen {
     if (!this.isOpen) return;
     this.stopTween();
     this.stopWiggle();
+    this.stopMessage();
+    this.press = null;
     this.focused = null;
     this.tokens.forEach(({ view }) => view.destroy({ children: true }));
     this.tokens = [];
@@ -326,9 +369,12 @@ export class LizardPropertyScreen {
     this.tileMask = null;
     lizard.texture.destroy(true);
     waterCover?.destroy(true);
+    const { removal, removed } = this.data;
     this.data = null;
     this.view.visible = false;
+    this.removeSlot.view.visible = false;
     this.options.onClose();
+    removal?.onClose(removed);
   }
 
   destroy() {
@@ -350,9 +396,13 @@ export class LizardPropertyScreen {
     // Under the title, clear of it.
     this.subtitle.position.set(width / 2, 64);
     this.closeButton.position.set(width - 34, 34);
+    this.layoutRemoveSlot(width, height);
+    this.layoutMessage(width, height);
     this.setDimmed(0);
     if (!this.isOpen) return;
     this.stopTween();
+    // A token being dragged goes back home with the rest.
+    this.press = null;
     this.focused = null;
     this.description.alpha = 0;
     this.description.visible = false;
@@ -705,6 +755,9 @@ export class LizardPropertyScreen {
         x: (posed.x - anchor.x) * scale,
         y: (posed.y - anchor.y) * scale,
       };
+      // One being dragged follows the pointer, one in the red slot stays
+      // there (see dragTo, dropInSlot).
+      if (token === this.press?.token || token.removed) return;
       if (token !== this.focused && token !== this.tweenToken) {
         token.view.position.set(
           token.home.x + token.offset.x,
@@ -981,11 +1034,199 @@ export class LizardPropertyScreen {
     view.on("pointertap", (event) => {
       event.stopPropagation();
       highlight.visible = false;
+      // The end of a drag, not a click (see endDrag).
+      if (token.wasDragged) {
+        token.wasDragged = false;
+        return;
+      }
       if (this.focused) this.unfocus();
       else this.focus(token);
     });
+    view.on("pointerdown", (event) => this.pressToken(token, event.global));
     this.tokenLayer.addChild(view);
     return token;
+  }
+
+  // --- Taking a feature off (see open's `removal`) ---
+
+  // The red slot: a hexagon a little bigger than a token, outlined and
+  // tinted red, a minus in it, what it's for under it - brighter while a
+  // dragged token is over it (see setSlotHovered).
+  createRemoveSlot() {
+    const { tokenRadius, removeSlotScale, removeColor } = this.options;
+    const radius = tokenRadius * removeSlotScale;
+    const view = new this.Container();
+    const glow = new this.Graphics();
+    const frame = new this.Graphics();
+    const draw = (hovered) => {
+      glow
+        .clear()
+        .poly(hexPoints(radius + 8))
+        .fill({ color: removeColor, alpha: hovered ? 0.35 : 0 });
+      frame
+        .clear()
+        .poly(hexPoints(radius))
+        .fill({ color: removeColor, alpha: hovered ? 0.45 : 0.22 })
+        .stroke({ width: 4, color: removeColor, join: "round" });
+    };
+    draw(false);
+    const minus = new this.Graphics()
+      .roundRect(-radius * 0.4, -radius * 0.09, radius * 0.8, radius * 0.18, 4)
+      .fill({ color: 0xffffff, alpha: 0.85 });
+    const label = createLabel(this.Text, "Drop a feature\nhere to remove it", {
+      size: 15,
+      bold: true,
+      color: this.options.textColor,
+    });
+    label.style.align = "center";
+    label.position.set(0, radius + 30);
+    view.addChild(glow, frame, minus, label);
+    return { view, radius, draw, hovered: false };
+  }
+
+  // On the right, halfway down - clear of the ring of tokens round the
+  // lizard (which takes up the middle 60% at most, see layoutLizard).
+  layoutRemoveSlot(width, height) {
+    const { margin } = this.options;
+    const { radius } = this.removeSlot;
+    this.removeSlot.view.position.set(
+      width - margin - Math.max(radius + 20, width * 0.1),
+      height / 2,
+    );
+  }
+
+  setSlotHovered(hovered) {
+    if (this.removeSlot.hovered === hovered) return;
+    this.removeSlot.hovered = hovered;
+    this.removeSlot.draw(hovered);
+  }
+
+  // Whether screen point `at` is over the red slot.
+  isOverSlot(at) {
+    const { view, radius } = this.removeSlot;
+    return Math.hypot(at.x - view.x, at.y - view.y) <= radius * 1.3;
+  }
+
+  // A press on `token` at screen point `at`: with a removal on and nothing
+  // focused or gliding, it may turn into a drag (see dragTo).
+  pressToken(token, at) {
+    const { removal, removed } = this.data ?? {};
+    if (!removal || removed || this.focused || this.tween) return;
+    if (token.feature.fixed) return;
+    this.press = { token, from: { x: at.x, y: at.y }, dragging: false };
+  }
+
+  // The pointer at screen point `at`: once it's gone dragThreshold from
+  // where the token was pressed, the token is picked up and follows it.
+  dragTo(at) {
+    const { press } = this;
+    if (!press) return;
+    if (!press.dragging) {
+      const moved = Math.hypot(at.x - press.from.x, at.y - press.from.y);
+      if (moved < this.options.dragThreshold) return;
+      press.dragging = true;
+      press.token.wasDragged = true;
+      this.tokenLayer.addChild(press.token.view);
+    }
+    press.token.view.position.set(at.x, at.y);
+    this.setSlotHovered(this.isOverSlot(at));
+    this.follow();
+  }
+
+  // Let go at screen point `at`: into the red slot it's removed (if it may
+  // be - otherwise it's said why), anywhere else it glides back home.
+  endDrag(at) {
+    const { press } = this;
+    this.press = null;
+    if (!press?.dragging) return;
+    this.setSlotHovered(false);
+    const { token } = press;
+    if (this.isOverSlot(at)) {
+      const answer = this.data.removal.canRemove(token.feature.id);
+      if (answer === true) {
+        this.dropInSlot(token);
+        return;
+      }
+      this.showMessage(answer, { closeAfter: false });
+    }
+    this.sendHome(token);
+  }
+
+  // `token` back to its place on the ring (or in the passive table).
+  sendHome(token) {
+    const home = () => ({
+      x: token.home.x + (token.offset?.x ?? 0),
+      y: token.home.y + (token.offset?.y ?? 0),
+      scale: 1,
+    });
+    this.animate(token, home, 0);
+  }
+
+  // `token` settles into the red slot, its feature gone: told to
+  // removal.onRemove, said on the screen, and the screen closes.
+  dropInSlot(token) {
+    const { view } = this.removeSlot;
+    token.removed = true;
+    this.data.removed = true;
+    this.data.removal.onRemove(token.feature.id);
+    this.animate(token, { x: view.x, y: view.y, scale: 0.85 }, 0, () => {
+      token.view.alpha = 0.55;
+    });
+    this.follow();
+    this.showMessage(`${token.feature.title} removed`);
+  }
+
+  // `text` in a dark plate in the middle of the screen, fading in and out
+  // over messageMs - then the screen closes, unless `closeAfter` is false.
+  showMessage(text, { closeAfter = true } = {}) {
+    this.stopMessage();
+    this.messageText.text = text;
+    this.layoutMessage(this.width, this.height);
+    this.message.visible = true;
+    this.message.alpha = 0;
+    const { ticker, messageMs } = this.options;
+    const done = () => {
+      this.stopMessage();
+      if (closeAfter) this.close();
+    };
+    if (!ticker) {
+      this.message.alpha = 1;
+      done();
+      return;
+    }
+    let elapsed = 0;
+    this.messageTick = (tick) => {
+      elapsed += tick.deltaMS;
+      const t = elapsed / messageMs;
+      // In over the first 15%, out over the last 15% - unless it closes,
+      // then it stays up till the screen goes.
+      const fadeOut = closeAfter ? 1 : Math.min(1, (1 - t) / 0.15);
+      this.message.alpha = Math.max(0, Math.min(1, t / 0.15, fadeOut));
+      if (t >= 1) done();
+    };
+    ticker.add(this.messageTick);
+  }
+
+  stopMessage() {
+    if (this.messageTick) this.options.ticker?.remove(this.messageTick);
+    this.messageTick = null;
+    this.message.visible = false;
+  }
+
+  // The message's plate round its text, in the middle of the screen.
+  layoutMessage(width, height) {
+    const { messageText, messageBackground } = this;
+    const padX = 28;
+    const padY = 16;
+    const plateWidth = messageText.width + padX * 2;
+    const plateHeight = messageText.height + padY * 2;
+    messageBackground
+      .clear()
+      .roundRect(-plateWidth / 2, -plateHeight / 2, plateWidth, plateHeight, 14)
+      .fill({ color: 0x000000, alpha: 0.78 })
+      .stroke({ width: 2, color: this.options.removeColor });
+    messageText.position.set(0, 0);
+    this.message.position.set(width / 2, height / 2);
   }
 
   createCloseButton() {

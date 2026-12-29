@@ -1,4 +1,5 @@
 import { FEATURES } from "../class/lizard.js";
+import { SERVICE_TOKENS } from "../settings.js";
 
 // Packing helpers for saved parts (see core/memento.js).
 
@@ -7,11 +8,18 @@ import { FEATURES } from "../class/lizard.js";
 const FEATURE_LIST = Object.values(FEATURES);
 const CODE_BASE = 97; // "a"
 
+// A service token (see SERVICE_TOKENS) - a token's, a stone's piece - has
+// a letter of its own (`code`, upper case), apart from the features'.
+const SERVICE_LIST = Object.values(SERVICE_TOKENS);
+
 export const featureCode = (feature) =>
+  feature.code ??
   String.fromCharCode(CODE_BASE + FEATURE_LIST.indexOf(feature));
 
 export const featureOfCode = (code) =>
-  FEATURE_LIST[code.charCodeAt(0) - CODE_BASE] ?? null;
+  SERVICE_LIST.find((service) => service.code === code) ??
+  FEATURE_LIST[code.charCodeAt(0) - CODE_BASE] ??
+  null;
 
 export const packFeatures = (features) => features.map(featureCode).join("");
 

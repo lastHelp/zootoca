@@ -58,7 +58,11 @@ export const TAIL_REGROW_PHASES = 2;
 //     clashes - ids of features never on one lizard with this one;
 //     notAtBirth - no lizard hatches with it;
 //     enablesBirth - the very first lizard may be born with it, to stand
-//       on its tile.
+//       on its tile;
+//   who may give it up (Lizard.canLose - a reduction token):
+//     inUseWhile - not while the lizard is in this state of its own (in
+//       its shell, down its burrow, up in the air) - nor, whatever the
+//       feature, while it stands on its tile by it (see canLand).
 export const FEATURES = {
   // Legs carry it 2 tiles over land per move instead of 1 - not through
   // water, where it swims (see waterRange).
@@ -104,6 +108,7 @@ export const FEATURES = {
     hunger: 2,
     shakesTicks: 0.5,
     excludes: ["fly"],
+    inUseWhile: "inShell",
   },
   // Sniffing: a forked tongue that smells out food - see sniff and
   // SniffScenario.
@@ -117,6 +122,7 @@ export const FEATURES = {
     hunger: 2,
     landLife: true,
     growsOn: "land",
+    inUseWhile: "inBurrow",
   },
   // Camouflage: the body takes on the colors of the ground it stands on,
   // every time it changes - and is more see-through, once, from getting it
@@ -161,6 +167,7 @@ export const FEATURES = {
     clashes: ["shell"],
     growsOn: "land",
     notAtBirth: true,
+    inUseWhile: "isAirborne",
   },
   // A sea swimmer gives up the land for good - no legs, paddles, wings,
   // claws or burrow with it; taken up in the water only.
@@ -194,6 +201,19 @@ export const SHED_EVERY_PHASES = 2;
 // --- Tokens and stones ---
 
 export const TOKEN_COUNT = 3;
+
+// Service tokens - not features, they do something to a lizard's features
+// instead; each one turns up in the token panel as often as any one
+// feature does (see TokenScenario). `code` - its letter in a save, apart
+// from the features' (see pack.js).
+//   reduction - dropped on one of the player's lizards with a feature it
+//     can give up (see Lizard.canLose), it opens its property screen with
+//     a red slot: a feature dragged into it is gone, the token used up;
+//     the screen closed without, the token goes back (see
+//     ReductionScenario).
+export const SERVICE_TOKENS = {
+  reduction: { id: "reduction", code: "R" },
+};
 
 // How many tokens a stone breaks into.
 export const ROCK_PIECES = 3;
