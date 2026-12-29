@@ -74,6 +74,11 @@ export class FoodPopups {
     });
   }
 
+  // Whether a popup over `fig` is still on its way (or yet to start).
+  isShowingOn(fig) {
+    return this.popups.some((popup) => popup.fig === fig);
+  }
+
   clear() {
     this.popups.forEach((popup) => popup.label.destroy());
     this.popups = [];
