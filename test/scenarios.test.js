@@ -27,7 +27,14 @@ import { REMAINS_FOOD } from "../src/helpers/remains.js";
 import { Terrain, getTerrainRules } from "../src/helpers/terrain.js";
 import { TICK_FROM_PHASE } from "../src/helpers/ticks.js";
 import { TURNS_PER_PHASE } from "../src/helpers/turns.js";
-import { makeFigure, makeLizard, makeSpy, setUp } from "./fakeGame.js";
+import { TokenScenario } from "../src/scenarios/tokenScenario.js";
+import {
+  makeFigure,
+  makeGame,
+  makeLizard,
+  makeSpy,
+  setUp,
+} from "./fakeGame.js";
 
 const nextLoop = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -651,4 +658,35 @@ test("reduction: what it stands by or is using can't go", () => {
   const floating = { features: [FEATURES.fly, FEATURES.swimming] };
   assert.equal(canLose(floating, FEATURES.swimming, sea), false);
   assert.equal(canLose(floating, FEATURES.fly, sea), true);
+});
+
+test("spawn: a +1 dropped on a bot's tile hatches next to it", () => {
+  const free = makeFigure({ isExplored: true });
+  const botTile = makeFigure({
+    isExplored: true,
+    lizard: makeLizard({ isBot: true }),
+    neighbors: [free],
+  });
+  const game = makeGame({ figures: [botTile, free] });
+  const emitted = [];
+  game.emit = (...args) => emitted.push(args);
+  const scenario = new TokenScenario();
+  scenario.game = game;
+  scenario.firstLizardDropped = true;
+  const slot = { attachments: [] };
+  assert.equal(scenario.canSpawnOn(botTile, slot), true);
+  game.claim(botTile);
+  scenario.dropSpawn(botTile, slot);
+  assert.equal(game.isClaimed(botTile), false);
+  assert.equal(game.isClaimed(free), true);
+  const spawn = emitted.find(([event]) => event === "lizard:spawn");
+  assert.equal(spawn[1], free);
+});
+
+test("spawn: never on the player's own lizard", () => {
+  const own = makeFigure({ isExplored: true, lizard: makeLizard() });
+  const scenario = new TokenScenario();
+  scenario.game = makeGame({ figures: [own] });
+  scenario.firstLizardDropped = true;
+  assert.equal(scenario.canSpawnOn(own, { attachments: [] }), false);
 });

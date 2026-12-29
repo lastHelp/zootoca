@@ -24,7 +24,7 @@ import {
   drawTail,
   drawReduction,
 } from "../helpers/icons.js";
-import { SERVICE_TOKENS, TOKEN_COUNT } from "../settings.js";
+import { SERVICE_TOKENS, SPAWN_NEAR_RINGS, TOKEN_COUNT } from "../settings.js";
 
 // Tokens out of the broken rock (see addTokens): they fly to the middle of
 // the field, grown to SHOW_SCALE, wait there a moment, then fly on into
@@ -228,11 +228,7 @@ export class TokenScenario extends Scenario {
         ),
       canDropOn: (figure, slot) => this.canSpawnOn(figure, slot),
       // The features attached to this "+1" go into the new lizard.
-      onDrop: (figure, slot) =>
-        this.spawnLizard(
-          figure,
-          slot.attachments.map(({ feature }) => feature),
-        ),
+      onDrop: (figure, slot) => this.dropSpawn(figure, slot),
     };
     // Every token in spawnPanel - candidates for a feature dropped on a "+1".
     this.slots = [];
@@ -461,8 +457,22 @@ export class TokenScenario extends Scenario {
   // getBirthFeatures); after that only onto tiles out from under the fog
   // of war - active or inactive, in view right now or not - that the
   // features attached to the "+1" in `slot` let the lizard stand on: water
-  // takes swimming, a mountain climbing.
+  // takes swimming, a mountain climbing. A bot's tile takes it too, as long
+  // as there's such a tile within SPAWN_NEAR_RINGS of it: the lizard hatches
+  // there instead (see findSpawnTile).
   canSpawnOn(figure, slot) {
+    if (this.game.isClaimed(figure)) return false;
+    if (figure.lizard) {
+      if (!figure.lizard.isBot) return false;
+      if (this.firstLizardDropped && !figure.isExplored) return false;
+      return Boolean(this.findSpawnTile(figure, slot, SPAWN_NEAR_RINGS));
+    }
+    return this.canHatchOn(figure, slot);
+  }
+
+  // Whether a lizard with the features on `slot` may hatch right on the
+  // free tile `figure` (see canSpawnOn).
+  canHatchOn(figure, slot) {
     if (figure.lizard || this.game.isClaimed(figure)) return false;
     if (!this.firstLizardDropped) return true;
     const features = slot.attachments.map(({ feature }) => feature);
@@ -470,6 +480,49 @@ export class TokenScenario extends Scenario {
       figure.isExplored &&
       getTerrainRules(figure.terrain).canEnter(figure, moverWith(features))
     );
+  }
+
+  // The tile nearest to `figure` (ring by ring, a random one of the nearest
+  // ring) a lizard with the features on `slot` may hatch on - `figure`
+  // itself if it may - no farther than `maxRings` away; null if none.
+  findSpawnTile(figure, slot, maxRings = Infinity) {
+    const { figures } = this.game;
+    const seen = new Set([figure]);
+    let ring = [figure];
+    for (let rings = 0; ring.length > 0 && rings <= maxRings; rings += 1) {
+      const fits = ring.filter((tile) => this.canHatchOn(tile, slot));
+      if (fits.length > 0) {
+        return fits[Math.floor(Math.random() * fits.length)];
+      }
+      ring = ring.flatMap((tile) =>
+        tile.getNeighbors(figures).filter((next) => {
+          if (seen.has(next)) return false;
+          seen.add(next);
+          return true;
+        }),
+      );
+    }
+    return null;
+  }
+
+  // The "+1" in `slot` has landed on `figure` (held by DragScenario): its
+  // lizard hatches there - or, with a bot there, on the nearest tile it may
+  // (see findSpawnTile), which takes over the hold.
+  dropSpawn(figure, slot) {
+    const features = slot.attachments.map(({ feature }) => feature);
+    if (!figure.lizard) {
+      this.spawnLizard(figure, features);
+      return;
+    }
+    this.game.release(figure);
+    const tile = this.findSpawnTile(figure, slot);
+    if (!tile) {
+      this.emit("field:changed");
+      return;
+    }
+    this.game.claim(tile);
+    this.emit("field:changed");
+    this.spawnLizard(tile, features);
   }
 
   // Hatches a lizard with `features` on `figure`. The first one of the game
