@@ -193,7 +193,7 @@ export const SHED_EVERY_PHASES = 2;
 
 // --- Tokens and stones ---
 
-export const TOKEN_COUNT = 5;
+export const TOKEN_COUNT = 3;
 
 // How many tokens a stone breaks into.
 export const ROCK_PIECES = 3;
