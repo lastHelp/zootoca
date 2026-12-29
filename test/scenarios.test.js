@@ -433,6 +433,28 @@ test("selection: tap selects, tap again deselects, a bot never", () => {
   assert.equal(scenario.selectedFigure, null);
 });
 
+test("selection: the next lizard waits until the spent one is done digging", async () => {
+  const spent = makeLizard({ stepsLeft: 0 });
+  const next = makeLizard({ stepsLeft: 2 });
+  const spentFigure = makeFigure({ lizard: spent });
+  const nextFigure = makeFigure({ lizard: next });
+  const { game, scenario } = setUp(SelectionScenario, {
+    figures: [spentFigure, nextFigure],
+    figureContainer: makeSpy(),
+    reachableOutline: makeSpy(),
+    preyOutline: makeSpy(),
+    sceneCamera: makeSpy(),
+    lizardAvatars: { getLizards: () => [spent, next] },
+  });
+  game.claim(spentFigure);
+  scenario.arrive(spentFigure);
+  for (let i = 0; i < 5; i += 1) await nextLoop();
+  assert.equal(scenario.selectedFigure, null);
+  game.release(spentFigure);
+  for (let i = 0; i < 2; i += 1) await nextLoop();
+  assert.equal(scenario.selectedFigure, nextFigure);
+});
+
 test("turn: waits for the bots, then refills the player's steps", async () => {
   const lizard = makeLizard();
   const { game, scenario, names } = setUp(TurnScenario, {

@@ -6,7 +6,8 @@ import { findPrey } from "../helpers/predation.js";
 // equal.
 const COST_EPSILON = 1e-9;
 // How long a lizard that has used up its steps stays in view before the
-// next one with steps is selected (see scheduleSwitch).
+// next one with steps is selected (see scheduleSwitch) - at least: never
+// while it's still busy (see isBusy).
 const SWITCH_DELAY_MS = 1500;
 
 // Clicking lizards on the field: the tile whose lizard is selected, plus the
@@ -148,8 +149,9 @@ export class SelectionScenario extends Scenario {
   }
 
   // Selects the next lizard with steps after `lizard` (selectNextWithSteps)
-  // SWITCH_DELAY_MS from now - on the ticker, so it waits along with the
-  // game. Called off by any tap on the field or avatar click meanwhile
+  // SWITCH_DELAY_MS from now, or once it's done with everything it was at
+  // (digging, eating - see isBusy) if that takes longer - on the ticker, so
+  // it waits along with the game. Called off by any tap on the field or avatar click meanwhile
   // (the player has taken over), or by a newer switch.
   scheduleSwitch(lizard) {
     this.cancelSwitch();
@@ -157,11 +159,26 @@ export class SelectionScenario extends Scenario {
     let elapsed = 0;
     this.pendingSwitch = () => {
       elapsed += ticker.deltaMS;
-      if (elapsed < SWITCH_DELAY_MS) return;
+      if (elapsed < SWITCH_DELAY_MS || this.isBusy(lizard)) return;
       this.cancelSwitch();
       if (!this.selectedFigure) this.selectNextWithSteps(lizard);
     };
     this.animator.add(this.pendingSwitch);
+  }
+
+  // Whether `lizard` is still at something worth watching: crawling, its
+  // tile held (digging, a burrow, a fight, growing - see
+  // ScenarioGame.claim), or a "+N" of what it ate still floating up.
+  isBusy(lizard) {
+    const figure = this.game.figureOf(lizard);
+    if (!figure) return false;
+    const { foodPopups } = this.game;
+    return (
+      lizard.isMoving ||
+      lizard.isDigging ||
+      this.game.isClaimed(figure) ||
+      Boolean(foodPopups?.isShowingOn(figure))
+    );
   }
 
   cancelSwitch() {
