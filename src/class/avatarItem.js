@@ -59,11 +59,11 @@ export class AvatarItem {
     this.picture = picture;
     this.setBounds(bounds);
     picture.eventMode = "none"; // taps belong to the whole item
-    const pictureMask = new Graphics()
+    this.pictureMask = new Graphics()
       .roundRect(0, 0, size, size, cornerRadius)
       .fill(0xffffff);
-    picture.mask = pictureMask;
-    this.view.addChild(this.frame, picture, pictureMask);
+    picture.mask = this.pictureMask;
+    this.view.addChild(this.frame, picture, this.pictureMask);
     this.drawFrame();
 
     this.view.on("pointerover", () => {
@@ -97,6 +97,19 @@ export class AvatarItem {
       size / 2 - (bounds.x + bounds.width / 2) * scale,
       size / 2 - (bounds.y + bounds.height / 2) * scale,
     );
+  }
+
+  // Swaps the picture for `picture` (taken over the same way - the old one
+  // is destroyed), showing its `bounds`.
+  setPicture(picture, bounds = picture.getLocalBounds()) {
+    const old = this.picture;
+    old.mask = null;
+    this.picture = picture;
+    this.setBounds(bounds);
+    picture.eventMode = "none";
+    picture.mask = this.pictureMask;
+    this.view.addChildAt(picture, this.view.getChildIndex(old));
+    old.destroy({ children: true });
   }
 
   setSelected(selected) {

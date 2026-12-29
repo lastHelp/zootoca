@@ -22,6 +22,7 @@ import {
   drawSwimming,
   drawTail,
   drawVenom,
+  drawReduction,
 } from "./icons.js";
 
 // The three kinds of feature in a fight, each with its own color - the
@@ -156,6 +157,16 @@ export const FEATURE_INFO = {
     description:
       "Every 2 phases the lizard sheds its skin before it next moves: the old skin peels off from the snout back, and the new one takes the colors of the ground it shed on (a venomous or camouflaged lizard keeps its own). Every tick on it goes with the old skin - and what the ticks cost with them. The ticks stay on that tile and wake up once the lizard has moved on.",
   },
+  // A service token (see SERVICE_TOKENS), not a feature - told about the
+  // same way, its own kind (kindText) in place of a fight kind.
+  reduction: {
+    title: "Reduction",
+    drawIcon: drawReduction,
+    kindText: "Service token",
+    fightColor: 0xe53935,
+    description:
+      "Drop it on one of your lizards that has a feature it can give up: its property screen opens with a red slot. Drag a feature into the slot and the lizard loses it - its look, its stats and the food it cost. Close the screen instead and the token comes back. A feature the lizard is using right now can't go (no swimming taken off it in the water, no climbing on a mountain, no shell while it hides in it).",
+  },
   fatReserve: {
     title: "Fat reserve",
     drawIcon: drawFatReserve,
@@ -180,7 +191,8 @@ export const getFeatureInfo = (feature) => {
     ...info,
     fightKind: fight?.kind ?? "passive",
     fightLabel: kind.label,
-    fightColor: kind.color,
-    fightLines: describeFight(fight),
+    fightColor: info.fightColor ?? kind.color,
+    // Not a feature (kindText): nothing to tell about fights.
+    fightLines: info.kindText ? [] : describeFight(fight),
   };
 };

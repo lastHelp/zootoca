@@ -970,6 +970,79 @@ export function drawShedding(graphics, radius, color = 0xffffff) {
     .fill({ color });
 }
 
+// Reduction (a service token, see SERVICE_TOKENS): a strand of DNA - two
+// strands winding round each other, joined by rungs - its lower half rubbed
+// out to dots, an eraser at the end of it: a feature taken off, all in
+// `color`.
+export function drawReduction(graphics, radius, color = 0xffffff) {
+  const size = radius * 0.8;
+  const point = (x, y) => [x * size, y * size];
+  const centerX = -0.2;
+  const top = -0.9;
+  const bottom = 0.9;
+  const middle = 0.05;
+  const width = 0.34;
+  const turns = 1.5;
+  // Strand `side` (1 or -1) at `t` (0 top .. 1 bottom).
+  const strandAt = (side, t) => [
+    centerX + side * width * Math.sin(t * turns * Math.PI * 2),
+    top + (bottom - top) * t,
+  ];
+  const middleT = (middle - top) / (bottom - top);
+  // The upper half whole: its rungs first, so the strands' lines cover
+  // their ends.
+  const rungs = 5;
+  for (let rung = 1; rung < rungs; rung += 1) {
+    const t = (rung / rungs) * middleT;
+    const [x1, y] = strandAt(1, t);
+    const [x2] = strandAt(-1, t);
+    if (Math.abs(x1 - x2) < 0.12) continue;
+    graphics
+      .moveTo(...point(x1, y))
+      .lineTo(...point(x2, y))
+      .stroke({ width: size * 0.07, color, cap: "round" });
+  }
+  const samples = 20;
+  [1, -1].forEach((side) => {
+    graphics.moveTo(...point(...strandAt(side, 0)));
+    for (let i = 1; i <= samples; i += 1) {
+      graphics.lineTo(...point(...strandAt(side, (i / samples) * middleT)));
+    }
+    graphics.stroke({ width: size * 0.13, color, cap: "round", join: "round" });
+    // The lower half rubbed out: dots where the strand was.
+    const dots = 7;
+    for (let i = 1; i <= dots; i += 1) {
+      const t = middleT + ((1 - middleT) * i) / (dots + 1);
+      graphics
+        .circle(...point(...strandAt(side, t)), size * 0.05)
+        .fill({ color });
+    }
+  });
+  // The eraser, tilted, down at the right - a band round it cut out.
+  const turn = -0.7;
+  const placed = (x, y) => {
+    const cos = Math.cos(turn);
+    const sin = Math.sin(turn);
+    return point(0.48 + x * cos - y * sin, 0.6 + x * sin + y * cos);
+  };
+  graphics
+    .poly([
+      ...placed(-0.22, -0.13),
+      ...placed(0.22, -0.13),
+      ...placed(0.22, 0.13),
+      ...placed(-0.22, 0.13),
+    ])
+    .fill({ color });
+  graphics
+    .poly([
+      ...placed(-0.07, -0.11),
+      ...placed(-0.04, -0.11),
+      ...placed(-0.04, 0.11),
+      ...placed(-0.07, 0.11),
+    ])
+    .cut();
+}
+
 // A leaf: a pointed oval tilted up to the right, with a midrib and a dark
 // outline so it stays readable on green forest as well as on pale sand.
 export function drawLeaf(graphics, radius, color = 0x7bd13f) {

@@ -33,6 +33,7 @@ import { BurrowScenario } from "./scenarios/burrowScenario.js";
 import { CamouflageScenario } from "./scenarios/camouflageScenario.js";
 import { ScoreScenario } from "./scenarios/scoreScenario.js";
 import { PropertyScenario } from "./scenarios/propertyScenario.js";
+import { ReductionScenario } from "./scenarios/reductionScenario.js";
 import { FeatureInfoScenario } from "./scenarios/featureInfoScenario.js";
 import { BotScenario } from "./scenarios/botScenario.js";
 import { StarvationScenario } from "./scenarios/starvationScenario.js";
@@ -89,6 +90,7 @@ game.addScene(
     new CamouflageScenario(),
     new LightingScenario(),
     new PropertyScenario(),
+    new ReductionScenario(),
     new FeatureInfoScenario(),
     new HomeScenario(),
     // Before StarvationScenario and PredationScenario - see ScoreScenario.

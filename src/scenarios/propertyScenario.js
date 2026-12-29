@@ -63,15 +63,19 @@ const formatSteps = (steps) =>
 // showing most, the way it floats on the field (see Lizard.setSubmerged).
 // It does what it does calm on the field: floats bobbing with rings
 // round it, hovers over water, flicks its tongue if it sniffs. Escape puts
-// a focused token back, or closes the screen.
+// a focused token back, or closes the screen. Opened for a reduction token
+// (see ReductionScenario), it has the red slot a feature is dragged into
+// to be removed - see LizardPropertyScreen.open's `removal`.
 //
-// Listens to: "lizard:inspect" (lizard).
+// Listens to: "lizard:inspect" (lizard, removal).
 export class PropertyScenario extends Scenario {
   apply(game) {
     super.apply(game);
     const { propertyScreen } = game;
     this.onRevert(() => propertyScreen.close());
-    this.on("lizard:inspect", (lizard) => this.inspect(lizard));
+    this.on("lizard:inspect", (lizard, removal) =>
+      this.inspect(lizard, removal),
+    );
     this.listen(window, "keydown", (event) => {
       if (event.key === "Escape") this.goBack();
     });
@@ -85,7 +89,7 @@ export class PropertyScenario extends Scenario {
     else propertyScreen.close();
   }
 
-  inspect(lizard) {
+  inspect(lizard, removal = null) {
     const { app, propertyScreen } = this.game;
     // Mid-crawl it's already on its destination tile (see
     // MovementScenario) - that one's shown.
@@ -149,6 +153,7 @@ export class PropertyScenario extends Scenario {
           : []),
       ],
       foodIcon: drawFoodIcon,
+      removal,
     });
   }
 
@@ -168,6 +173,8 @@ export class PropertyScenario extends Scenario {
       anchor: lizard.getTickPoint(lizard.ticks[0]),
       fightColor: 0xd2452b,
       kindText: "Parasite",
+      // Not a feature - never dragged into a reduction's red slot.
+      fixed: true,
       fightLines: [`+${SCORE.tick} score each (+${ticks * SCORE.tick} in all)`],
     };
   }
