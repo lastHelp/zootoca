@@ -76,14 +76,12 @@ export class FeatureInfoCard {
     this.text.style.wordWrapWidth = inner;
     this.text.text = feature.description || "No details yet.";
     this.text.position.set(padding, textTop);
-    // Its part in a fight: the kind, colored, over what it gives - and that
-    // fights aren't in the game yet.
+    // Its part in a fight: the kind, colored, over what it gives.
     const color = feature.fightColor ?? plainColor;
     const kindTop = textTop + this.text.height + 12;
     // Something that isn't a feature (ticks) tells its own kind instead.
     this.kind.text =
-      feature.kindText ??
-      `${feature.fightLabel ?? "Passive"} (fights - not in the game yet)`;
+      feature.kindText ?? `In a fight: ${feature.fightLabel ?? "Passive"}`;
     this.kind.style.fill = color;
     this.kind.style.wordWrapWidth = inner;
     this.kind.position.set(padding, kindTop);

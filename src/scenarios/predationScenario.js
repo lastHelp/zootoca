@@ -117,9 +117,13 @@ const TAIL_SHAKE = 0.06;
 //
 // Listens to: "lizard:attack" (hunter's figure, prey's figure, { instant,
 // wait }), "selection:changed" (lizard | null), "lizard:arrived" (figure).
-// Emits: "field:changed", "lizard:died" (lizard, figure), "lizard:ate"
-// (figure, amount), "lizard:hunger" (lizard), "vision:update", "lizard:move"
-// (route), "lizard:focus" (lizard).
+// Emits: "fight:open" ({ screen, wait }) - the fight screen is up; nothing
+// rolls until the promises given to wait() are done, "fight:turn" ({ which
+// ("left" | "right"), isPlayers }) - whose turn it is to pick, "fight:over"
+// ({ which, feature } of the winner, or null), "field:changed",
+// "lizard:died" (lizard, figure), "lizard:ate" (figure, amount),
+// "lizard:hunger" (lizard), "vision:update", "lizard:move" (route),
+// "lizard:focus" (lizard).
 export class PredationScenario extends Scenario {
   apply(game) {
     super.apply(game);
@@ -133,6 +137,9 @@ export class PredationScenario extends Scenario {
     // to after a fight (see focusAfterFight).
     this.lastSelected = null;
     this.on("selection:changed", (lizard) => this.rememberSelected(lizard));
+    // Drops the fight going on, if the scene closes in the middle of it.
+    this.abandonFight = null;
+    this.onRevert(() => this.abandonFight?.());
   }
 
   rememberSelected(lizard) {
@@ -360,6 +367,8 @@ export class PredationScenario extends Scenario {
     // The fight screen is loaded on demand (its own chunk), the first time
     // a fight comes up.
     const { FightScreen } = await import("../class/fightScreen.js");
+    // Closed meanwhile.
+    if (!this.game) return null;
     const screen = new FightScreen(
       { Container, Graphics, Text, Sprite, FillGradient, BlurFilter },
       app.ticker,
@@ -392,6 +401,25 @@ export class PredationScenario extends Scenario {
     // The screen may be resized (or the device turned) during the fight.
     const refit = (width, height) => screen.fit(width, height);
     app.renderer.on("resize", refit);
+    const dropPictures = () => {
+      this.abandonFight = null;
+      app.renderer.off("resize", refit);
+      background.destroy(true);
+      Object.values(sides).forEach(
+        ({ tile, lizard, hidden, tailless, burrowed, avatar }) => {
+          hidden?.destroy(true);
+          tailless?.destroy(true);
+          burrowed?.destroy(true);
+          tile.texture.destroy(true);
+          lizard.destroy(true);
+          avatar.destroy(true);
+        },
+      );
+    };
+    this.abandonFight = () => {
+      screen.abort();
+      dropPictures();
+    };
     await screen.open(view, app.screen.width, app.screen.height, {
       ...sides,
       background,
@@ -405,9 +433,13 @@ export class PredationScenario extends Scenario {
     // their own attacked by a bot); the rest pick their best.
     const steered = (which) =>
       !lizards[which].isBot && (which === "left" || hunter.isBot);
+    const waits = [];
+    this.emit("fight:open", { screen, wait: (promise) => waits.push(promise) });
+    await Promise.all(waits);
     let which = await screen.rollInitiative();
     let winner = null;
     for (let attempt = 0; attempt < MAX_FIGHT_TRIES && !winner; attempt += 1) {
+      this.emit("fight:turn", { which, isPlayers: steered(which) });
       const user = lizards[which];
       const enemy = lizards[other(which)];
       const options = getFightOptions(user, figures[which].terrain).map(
@@ -473,18 +505,8 @@ export class PredationScenario extends Scenario {
       });
     }
     await screen.close();
-    app.renderer.off("resize", refit);
-    background.destroy(true);
-    Object.values(sides).forEach(
-      ({ tile, lizard, hidden, tailless, burrowed, avatar }) => {
-        hidden?.destroy(true);
-        tailless?.destroy(true);
-        burrowed?.destroy(true);
-        tile.texture.destroy(true);
-        lizard.destroy(true);
-        avatar.destroy(true);
-      },
-    );
+    dropPictures();
+    this.emit("fight:over", winner);
     if (winner && HIDES_AFTER.has(winner.feature.id)) {
       seen.hid = winner.which === "left" ? hunterFigure : preyFigure;
     }

@@ -136,9 +136,28 @@ export class FightScreen {
     this.ticker = ticker;
     this.options = { ...DEFAULT_OPTIONS, ...options };
     this.view = null;
+    // Everything running on the ticker now - see abort.
+    this.ticks = new Set();
   }
 
   // --- Timing ---
+
+  startTick(tick) {
+    this.ticks.add(tick);
+    this.ticker.add(tick);
+  }
+
+  stopTick(tick) {
+    this.ticks.delete(tick);
+    this.ticker.remove(tick);
+  }
+
+  // Stops everything on the screen where it is, for good - the scene is
+  // closing in the middle of the fight. What was being waited for never
+  // comes; the view goes with the scene's.
+  abort() {
+    [...this.ticks].forEach((tick) => this.stopTick(tick));
+  }
 
   // Calls `frame(t)` every tick, t 0..1 over `ms`; resolves at t = 1.
   tween(ms, frame) {
@@ -149,10 +168,10 @@ export class FightScreen {
         const t = Math.min(1, elapsed / ms);
         frame(t);
         if (t < 1) return;
-        this.ticker.remove(tick);
+        this.stopTick(tick);
         resolve();
       };
-      this.ticker.add(tick);
+      this.startTick(tick);
       frame(0);
     });
   }
@@ -246,7 +265,7 @@ export class FightScreen {
     // over the scale, the pointer settling, the turn border and the slot
     // breathing (see animate).
     this.animator = (ticker) => this.animate(ticker.deltaMS);
-    this.ticker.add(this.animator);
+    this.startTick(this.animator);
 
     // Opening: the map zooming in on the fight, going soft and dark; then
     // the fighters sliding in from the sides, the header dropping into
@@ -313,7 +332,7 @@ export class FightScreen {
       this.setZoom(back);
       this.setShade(back);
     });
-    this.ticker.remove(this.animator);
+    this.stopTick(this.animator);
     this.view.destroy({ children: true });
     this.view = null;
   }
@@ -1284,7 +1303,7 @@ export class FightScreen {
         elapsed += ticker.deltaMS;
         drawBurst(Math.min(1, elapsed / total));
       };
-      this.ticker.add(burst);
+      this.startTick(burst);
       // Slammed in big, settling with a bounce and a little tilt.
       await this.tween(420, (t) => {
         holder.alpha = Math.min(1, t * 3);
@@ -1299,7 +1318,7 @@ export class FightScreen {
         holder.y = -size * 0.5 * easeInOutSine(t);
         holder.scale.set(fit * (1 + 0.15 * t));
       });
-      this.ticker.remove(burst);
+      this.stopTick(burst);
     } else {
       // Dropping in from above, a thud of dust under it, a shake.
       const puffs = Array.from({ length: 10 }, (_, i) => ({
@@ -1326,7 +1345,7 @@ export class FightScreen {
             .fill({ color: 0x9e9e9e, alpha: 0.35 * (1 - t) });
         });
       };
-      this.ticker.add(dust);
+      this.startTick(dust);
       await this.tween(360, (t) => {
         holder.x = Math.sin(t * Math.PI * 6) * size * 0.08 * (1 - t);
         label.rotation = Math.sin(t * Math.PI * 4) * 0.03 * (1 - t);
@@ -1336,7 +1355,7 @@ export class FightScreen {
         holder.alpha = 1 - t;
         holder.y = size * 0.4 * easeInOutSine(t);
       });
-      this.ticker.remove(dust);
+      this.stopTick(dust);
     }
     holder.destroy({ children: true });
     fill.destroy();

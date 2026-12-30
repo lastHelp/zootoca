@@ -73,6 +73,10 @@ export class GameCaretaker {
 // Every key the game keeps in localStorage starts with this.
 const STORAGE_PREFIX = "zootoca.";
 
+// The tutorial's progress - apart from the game's own, which a new game
+// wipes (see TutorialSaveScenario).
+export const TUTORIAL_KEY = `${STORAGE_PREFIX}tutorial`;
+
 // Wipes everything the game keeps in localStorage but the `keep` keys
 // (e.g. the best score - see ScoreScenario).
 export const clearGameStorage = (keep = []) => {

@@ -62,6 +62,9 @@ const DEFAULT_OPTIONS = {
   // Largest a lizard's local unit is blown up to.
   maxLizardScale: 6,
   tweenMs: 320,
+  // A second click this soon after the one that focused a token is the end
+  // of a double click - it doesn't put the token back again.
+  doubleTapMs: 350,
   // The red slot a feature is dragged into to remove it (see open's
   // `removal`): its color, how much bigger than a token it is, how far a
   // token must be dragged before it's picked up (a shorter press is a
@@ -123,6 +126,7 @@ export class LizardPropertyScreen {
     this.data = null;
     this.tokens = [];
     this.focused = null;
+    this.focusedAt = 0;
     this.tween = null;
     // The token the running tween moves - it doesn't follow the body
     // meanwhile (see follow).
@@ -151,9 +155,7 @@ export class LizardPropertyScreen {
     // Over the whole screen, wherever it is - nothing gets through to the
     // scene underneath.
     this.view.hitArea = { contains: () => true };
-    this.view.on("pointertap", () => {
-      if (this.focused) this.unfocus();
-    });
+    this.view.on("pointertap", () => this.tapAway());
 
     // The score screen's lizard-skin background, covering the field.
     this.background = new ScaleBackground(Graphics);
@@ -842,6 +844,7 @@ export class LizardPropertyScreen {
   // told on the left; the rest fades.
   focus(token) {
     this.focused = token;
+    this.focusedAt = performance.now();
     this.tokenLayer.addChild(token.view);
     const { tokenRadius, focusScale } = this.options;
     const focusRadius = tokenRadius * focusScale;
@@ -855,6 +858,14 @@ export class LizardPropertyScreen {
     );
     this.description.visible = true;
     this.animate(token, { x, y: this.height / 2, scale: focusScale }, 1);
+  }
+
+  // A click that puts the focused token back - unless it's only the second
+  // half of the double click that brought it up.
+  tapAway() {
+    if (!this.focused) return;
+    if (performance.now() - this.focusedAt <= this.options.doubleTapMs) return;
+    this.unfocus();
   }
 
   // Puts the focused token back where it was, and the rest back in view.
@@ -1039,7 +1050,7 @@ export class LizardPropertyScreen {
         token.wasDragged = false;
         return;
       }
-      if (this.focused) this.unfocus();
+      if (this.focused) this.tapAway();
       else this.focus(token);
     });
     view.on("pointerdown", (event) => this.pressToken(token, event.global));

@@ -240,9 +240,7 @@ export class TokenScenario extends Scenario {
     if (saved) {
       this.restore(saved);
     } else {
-      for (let index = 0; index < TOKEN_COUNT; index += 1) {
-        this.createSlot(this.pickFeatureFace());
-      }
+      this.dealFaces().forEach((face) => this.createSlot(face));
     }
     this.on("memento:save", ({ put, busy }) => put("k", this.save(busy)));
     this.onRevert(() => {
@@ -322,6 +320,11 @@ export class TokenScenario extends Scenario {
       slot.faceIndex = shows;
       slot.drawFace(slot.token, slot.options.radius, slot.face);
     });
+  }
+
+  // The features on the tokens a new game starts with.
+  dealFaces() {
+    return Array.from({ length: TOKEN_COUNT }, () => this.pickFeatureFace());
   }
 
   pickFeatureFace() {

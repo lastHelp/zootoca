@@ -1,17 +1,12 @@
 import { Scenario } from "../core/scenario.js";
-import { clearGameStorage } from "../core/memento.js";
-import { BEST_SCORE_KEY } from "../helpers/score.js";
-import { HISTORY_KEY } from "../helpers/stats.js";
-import { MUTED_KEY } from "../core/music.js";
-
-// How long "New game" waits for the tap that confirms it when it would
-// throw a saved game away.
-const CONFIRM_MS = 3000;
+import { NewGameTap } from "../helpers/newGame.js";
 
 // What the main screen's buttons do: "Continue" opens the field with the
 // saved game (see SaveScenario, which loads it from the storage), "New game"
 // wipes the storage and opens a fresh field - with a saved game that takes
-// a second tap within CONFIRM_MS. The title's eyes follow the pointer.
+// a second tap (see NewGameTap). "Tutorial" opens the tutorial (see
+// TutorialScenario) - one left halfway first asks whether to go on with it or
+// start it over. The title's eyes follow the pointer.
 export class MainScenario extends Scenario {
   apply(game) {
     super.apply(game);
@@ -21,6 +16,10 @@ export class MainScenario extends Scenario {
       logo,
       newGameButton,
       continueButton,
+      tutorialButton,
+      resumeTutorialButton,
+      restartTutorialButton,
+      backButton,
       soundButton,
     } = game;
 
@@ -32,38 +31,29 @@ export class MainScenario extends Scenario {
 
     continueButton.options.onTap = () => state.openScene?.("field");
 
-    // Running while "New game" waits for its confirming tap.
-    this.confirmTimer = null;
-    newGameButton.options.onTap = () => this.tapNewGame();
-    this.onRevert(() => clearTimeout(this.confirmTimer));
+    const newGame = new NewGameTap(state, newGameButton);
+    newGameButton.options.onTap = () => newGame.tap();
+    this.onRevert(() => newGame.cancel());
+
+    tutorialButton.options.onTap = () => this.openTutorial();
+    resumeTutorialButton.options.onTap = () => state.openScene?.("tutorial");
+    restartTutorialButton.options.onTap = () => this.restartTutorial();
+    backButton.options.onTap = () => game.showMenu("main");
 
     this.listen(view, "globalpointermove", (event) =>
       logo.setPointer(event.global.x, event.global.y),
     );
   }
 
-  // The first tap only asks, if there's a saved game to lose.
-  tapNewGame() {
-    if (this.game.hasSave && !this.confirmTimer) this.askToConfirm();
-    else this.startNewGame();
+  openTutorial() {
+    const { state, showMenu } = this.game;
+    if (state.tutorialSaves?.load() != null) showMenu("tutorial");
+    else state.openScene?.("tutorial");
   }
 
-  askToConfirm() {
-    const { newGameButton } = this.game;
-    newGameButton.setLabel("Erase and start?");
-    this.confirmTimer = setTimeout(() => {
-      this.confirmTimer = null;
-      newGameButton.setLabel("New game");
-    }, CONFIRM_MS);
-  }
-
-  startNewGame() {
+  restartTutorial() {
     const { state } = this.game;
-    clearTimeout(this.confirmTimer);
-    this.confirmTimer = null;
-    state.saves?.clear();
-    // The best score, the stats and the mute choice stay.
-    clearGameStorage([BEST_SCORE_KEY, HISTORY_KEY, MUTED_KEY]);
-    state.openScene?.("field");
+    state.tutorialSaves?.clear();
+    state.openScene?.("tutorial");
   }
 }

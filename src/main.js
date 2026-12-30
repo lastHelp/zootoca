@@ -1,10 +1,11 @@
 import "./styles.css";
 import { Game } from "./core/game.js";
-import { GameCaretaker } from "./core/memento.js";
+import { GameCaretaker, TUTORIAL_KEY } from "./core/memento.js";
 import { Music } from "./core/music.js";
 import musicUrl from "../assets/audio/Flight_Through_Ancient_Green.mp3";
 import { FieldScene } from "./scenes/fieldScene.js";
 import { MainScene } from "./scenes/mainScene.js";
+import { TutorialScene } from "./scenes/tutorialScene.js";
 import { MainScenario } from "./scenarios/mainScenario.js";
 import { HomeScenario } from "./scenarios/homeScenario.js";
 import { SaveScenario } from "./scenarios/saveScenario.js";
@@ -39,6 +40,11 @@ import { BotScenario } from "./scenarios/botScenario.js";
 import { StarvationScenario } from "./scenarios/starvationScenario.js";
 import { PredationScenario } from "./scenarios/predationScenario.js";
 import { LightingScenario } from "./scenarios/lightingScenario.js";
+import { TutorialSaveScenario } from "./scenarios/tutorialSaveScenario.js";
+import { TutorialMapScenario } from "./scenarios/tutorialMapScenario.js";
+import { TutorialTokenScenario } from "./scenarios/tutorialTokenScenario.js";
+import { TutorialStarvationScenario } from "./scenarios/tutorialStarvationScenario.js";
+import { TutorialScenario } from "./scenarios/tutorialScenario.js";
 
 import { FOG_OF_WAR, LIGHTING, SPHERICAL_EFFECT } from "./settings.js";
 const game = new Game(document.getElementById("gameCanvas"), {
@@ -50,6 +56,8 @@ const game = new Game(document.getElementById("gameCanvas"), {
   seed: null,
   // Keeps the saved progress - see SaveScenario.
   saves: new GameCaretaker("zootoca.save"),
+  // ...and the tutorial's - see TutorialSaveScenario.
+  tutorialSaves: new GameCaretaker(TUTORIAL_KEY),
   // The background track, looping for the whole game - muted from the main
   // screen's sound switch.
   music: new Music(musicUrl),
@@ -99,6 +107,42 @@ game.addScene(
     new PredationScenario(),
     // Last: its bots hatch once everything else is in place.
     new BotScenario(),
+  ]),
+);
+
+// The tutorial: the same field and rules, with a map, tokens and progress of
+// its own - and no stones, score or bots, but the one it brings in to fight.
+game.addScene(
+  "tutorial",
+  new TutorialScene([
+    // First, as on the field.
+    new TutorialSaveScenario(),
+    new TutorialMapScenario(),
+    new GlobeScenario(),
+    new VisionScenario(),
+    new AvatarScenario(),
+    new SelectionScenario(),
+    new SwimScenario(),
+    new MovementScenario(),
+    new FeedingScenario(),
+    new TickScenario(),
+    new ShedScenario(),
+    new FoodPopupScenario(),
+    new HungerAlertScenario(),
+    new LizardScenario(),
+    new TutorialTokenScenario(),
+    new DragScenario(),
+    new TurnScenario(),
+    new ShellScenario(),
+    new TailScenario(),
+    new LightingScenario(),
+    new PropertyScenario(),
+    new FeatureInfoScenario(),
+    new HomeScenario(),
+    new TutorialStarvationScenario(),
+    new PredationScenario(),
+    // Last: it plays its script on everything above.
+    new TutorialScenario(),
   ]),
 );
 
