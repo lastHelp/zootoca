@@ -1,0 +1,294 @@
+{
+  "features": {
+    "legs": {
+      "title": "Legs",
+      "description": "Legs carry the lizard 2 tiles over land per move instead of 1. In the water it swims, so legs don't help there. A sea swimmer can't grow them."
+    },
+    "sharpSight": {
+      "title": "Sharp sight",
+      "description": "Big sharp-sighted eyes: the lizard sees 2 rings of tiles around itself instead of 1, so more of the fog of war clears around it. In a fight it sees through some of an enemy's camouflage."
+    },
+    "tail": {
+      "title": "Tail",
+      "description": "A long tail, curled up on the lizard's tile. When a predator's attack would kill the lizard, it bites off the tail instead and gets 1 food for it - the lizard lives. The tail grows back in 2 phases (8 turns); until then it can't save the lizard again."
+    },
+    "swimming": {
+      "title": "Swimming",
+      "description": "The lizard may go into the shallow sea, 2 water tiles per move. A lizard with legs gets webbed feet, one without legs a paddle tail. Deep water is still out of reach - that takes sea swimming."
+    },
+    "seaSwimming": {
+      "title": "Sea swimming",
+      "description": "A big fin rises along the back: the lizard swims out into the deep sea too, 3 water tiles per move - but it can never come back onto land. It is taken up in the water only, and a lizard on legs loses them for it. Not for a lizard that flies, climbs or burrows."
+    },
+    "fly": {
+      "title": "Flying",
+      "description": "Wings of skin out of its flanks: the lizard glides over any tile, 3 per move. It comes down on land only - over water it stays up in the air and eats only once it has landed. Hard work, so it makes the lizard need more food. Taken up on land only; wings or a shell, never both, and never with sea swimming."
+    },
+    "climbing": {
+      "title": "Climbing",
+      "description": "The lizard climbs up mountains - on sharp claws if it has legs, otherwise on gripping belly scales. In a fight its claws cut into an enemy's shell. A sea swimmer can't grow it."
+    },
+    "shell": {
+      "title": "Shell",
+      "description": "A tortoise's carapace over its back. It is heavy: every move is 1 tile shorter (never less than 1). A lizard that ends its turn with no steps left hides in it until the next turn. A tick about to jump on it bounces off half the time, over to a tile next to it. In a fight it is the best cover there is. A shell or wings, never both."
+    },
+    "sniffing": {
+      "title": "Sniffing",
+      "description": "A forked tongue that smells out food. Selected at the start of a turn, the lizard sniffs the air: the 2 richest food tiles light up green; within 2 rings of tiles, predators red, other lizards yellow and ticks violet - and, for a scavenger, the 2 nearest remains brown. In a fight it smells out an enemy through some of its camouflage."
+    },
+    "burrowing": {
+      "title": "Burrowing",
+      "description": "A tube of a body, shielded eyes and digging claws. Ending its turn in the desert or steppe, the lizard digs for food (in the sand it may turn up buried remains, and now and then a feature stone). Once full, it digs a burrow and stays down there until it is hungry again. In a fight on desert or steppe it can dig in on the spot and get away: the lizard stays down its burrow until the next turn - and comes out then if it is hungry. Taken up on land only; a sea swimmer can't grow it."
+    },
+    "camouflage": {
+      "title": "Camouflage",
+      "description": "The body takes on the colors of the ground the lizard stops on, every time it's a new kind of ground, and is about a third see-through. In a fight it makes the lizard hard to hit. Can't be combined with venom."
+    },
+    "predator": {
+      "title": "Predator",
+      "description": "A hunter's jaws - an alligator's, an anaconda's or a monitor's head with sharp, recurved teeth and powerful jaw muscles. A hungry predator can kill a lizard on the next tile once a turn - a flyer up in the air only if it flies too, never one down its burrow - and eat it. It is the only attack feature."
+    },
+    "venom": {
+      "title": "Venom",
+      "description": "A warning coat: coal black with a bright pattern of dots, and a short banded tail. In a fight it makes every attack and every defense of the lizard stronger. As each phase ends it may kill one of the ticks on it (40%). Can't be combined with camouflage."
+    },
+    "scavenger": {
+      "title": "Scavenger",
+      "description": "A big, heavy-bodied lizard with a massive head and strong jaws. It eats lizard remains on the tiles it comes to - even ones it dug up or killed itself. A big body takes more to fill, and a little more to fight with."
+    },
+    "shedding": {
+      "title": "Shedding",
+      "description": "Every 2 phases the lizard sheds its skin before it next moves: the old skin peels off from the snout back, and the new one takes the colors of the ground it shed on (a venomous or camouflaged lizard keeps its own). Every tick on it goes with the old skin - and what the ticks cost with them. The ticks stay on that tile and wake up once the lizard has moved on."
+    },
+    "reduction": {
+      "title": "Reduction",
+      "description": "Drop it on one of your lizards that has a feature it can give up: its property screen opens with a red slot. Drag a feature into the slot and the lizard loses it - its look, its stats and the food it cost. Close the screen instead and the token comes back. A feature the lizard is using right now can't go (no swimming taken off it in the water, no climbing on a mountain, no shell while it hides in it)."
+    },
+    "fatReserve": {
+      "title": "Fat reserve",
+      "description": "Once full, the lizard goes on eating and puts the extra food by as fat (yellow on its food bar and in its +N popup) - at most as much as it needs to be full. With more than 1 fat its belly fills out. When its phase is over and its food is gone, the fat becomes food again - and at once, if a tick makes it hungrier."
+    }
+  },
+  "ticks": {
+    "title": {
+      "one": "Tick",
+      "other": "Ticks ×{count}"
+    },
+    "description": "Picked up off a tile it stopped on - a tick stays on the lizard for good. Each one makes it need more food to be full, but is worth points.",
+    "kind": "Parasite",
+    "score": "+{each} score each (+{total} in all)"
+  },
+  "fight": {
+    "kinds": {
+      "attack": "Attack",
+      "defense": "Defense",
+      "passive": "Passive"
+    },
+    "inFight": "In a fight: {kind}",
+    "attackChance": "{percent} chance to land an attack",
+    "escapeChance": "{percent} chance to escape an attack",
+    "enemyCamouflageCut": "Cuts an enemy's camouflage by {percent}",
+    "enemyShellCut": "Cuts an enemy's shell by {percent}",
+    "attackBonus": "Every attack {percent} stronger",
+    "defenseBonus": "Every defense {percent} stronger",
+    "noEffect": "No effect in a fight",
+    "rules": {
+      "tail": "A predator's kill only bites the tail off (1 food for it) - it grows back in 2 phases (8 turns)",
+      "burrowing": "Only on desert or steppe: digs in and stays down there until hungry"
+    },
+    "success": "Success!",
+    "failed": "Failed!",
+    "noMove": "No move!"
+  },
+  "card": {
+    "noDetails": "No details yet.",
+    "noExtraFood": "no extra needed",
+    "extraFood": "+{food} to be full",
+    "clickToGoBack": "Click anywhere to go back",
+    "clickToClose": "Click anywhere to close",
+    "serviceToken": "Service token"
+  },
+  "properties": {
+    "title": "Lizard properties",
+    "removeTitle": "Remove a feature",
+    "passive": "Passive features",
+    "removeSlot": "Drop a feature\nhere to remove it",
+    "removed": "{feature} removed",
+    "inUse": "{feature} is in use right now",
+    "cannotRemove": "That is in use right now",
+    "fat": "(+{fat} fat)"
+  },
+  "menu": {
+    "newGame": "New game",
+    "eraseAndStart": "Erase and start?",
+    "continue": "Continue",
+    "tutorial": "Tutorial",
+    "resumeTutorial": "Resume tutorial",
+    "startOver": "Start over",
+    "back": "Back",
+    "mainMenu": "Main menu"
+  },
+  "field": {
+    "next": "Next",
+    "drop": "Drop"
+  },
+  "score": {
+    "noLizards": "No lizards left",
+    "phaseOver": "The {phase}th phase is over",
+    "parts": "life {life} · features {features} · phases {phases}",
+    "partsWithTicks": "life {life} · features {features} · phases {phases} · ticks {ticks}",
+    "stonesKept": {
+      "one": "Feature stone kept",
+      "other": "Feature stones kept ×{count}"
+    },
+    "lost": "Lost",
+    "phasesChip": "Phases {phases}",
+    "aliveChip": "Alive {alive} / {lizards}",
+    "stoneChip": "Stone +{points}",
+    "bestChip": "Best {score} · {phases} ph",
+    "game": "Game",
+    "score": "Score",
+    "phases": "Phases",
+    "thisGame": "This game",
+    "newBest": "NEW BEST!",
+    "topRank": "Top rank reached!",
+    "nextRank": "{points} more for {rank}",
+    "ranks": {
+      "hatchling": "Hatchling",
+      "gecko": "Gecko",
+      "skink": "Skink",
+      "monitor": "Monitor"
+    }
+  },
+  "tutorial": {
+    "gotIt": "Got it",
+    "turnBack": "Click the token to turn it back.",
+    "congratulations": "Congratulations!",
+    "finished": "You've finished the tutorial. Your lizards are in good hands - enjoy the game!",
+    "flip": {
+      "title": "Click this trait token to flip it."
+    },
+    "hatch": {
+      "title": "Drag the +1 onto any foggy tile.",
+      "body": "A new lizard will hatch there."
+    },
+    "food": {
+      "title": "Your main goal: keep your lizards fed.",
+      "body": "The bar shows how full a lizard is. One still hungry after its {count} turns starves."
+    },
+    "steps": {
+      "title": "The boot counts steps left this turn.",
+      "body": "Moving to another tile uses them up."
+    },
+    "eat": {
+      "title": "Click the insect's tile to eat it."
+    },
+    "next": {
+      "title": "No steps left? Click Next.",
+      "body": "A new turn starts, and your lizard gets its steps back."
+    },
+    "grow": {
+      "title": "Drag the paw onto your lizard.",
+      "body": "It grows legs and walks {count} tiles a turn. Its icon on the right works too."
+    },
+    "inspect": {
+      "title": "Double-click this token to read about it."
+    },
+    "cost": {
+      "title": "Every trait makes a lizard hungrier.",
+      "body": "This one needs {food} more food each time. Click anywhere to close."
+    },
+    "tick": {
+      "title": "Watch out: that's a tick!",
+      "body": "It clings to a lizard that stops there, for the rest of the game: +{hunger} hunger."
+    },
+    "tickCure": {
+      "title": "Some traits protect against ticks.",
+      "body": "Venom can kill them, Shedding drops them with the old skin, a Shell may bounce them off."
+    },
+    "open": {
+      "title": "Double-click your lizard's icon."
+    },
+    "look": {
+      "title": "Here are all of its traits.",
+      "body": "At the top: food eaten and steps left."
+    },
+    "read": {
+      "title": "Double-click the trait to read about it."
+    },
+    "close": {
+      "title": "Done reading? Close this screen."
+    },
+    "flipAgain": {
+      "title": "Lizards can hatch with traits too.",
+      "body": "Click this token to flip it to its +1."
+    },
+    "attach": {
+      "title": "Drag the eye onto the +1.",
+      "body": "The lizard will hatch with Sharp sight."
+    },
+    "hatchAgain": {
+      "title": "Now drag it onto a free tile.",
+      "body": "This time it has to be a tile out of the fog."
+    },
+    "collect": {
+      "title": "Insects everywhere! Move both lizards to eat.",
+      "body": "Click a lizard or its icon to pick it. Go on until both are out of steps."
+    },
+    "nextAgain": {
+      "title": "Everyone has moved. Click Next."
+    },
+    "survive": {
+      "clickNext": "Click Next.",
+      "full": "It's full! Use up everyone's steps.",
+      "hungry": "Keep eating until the bar is full.",
+      "body": "Turns until your first lizard must be full: {turns}. In a real game it starves if it isn't."
+    },
+    "reward": {
+      "title": "Your lizard earned you a new token!",
+      "body": "Its hexagon gains a piece every turn. Each lizard that survives {count} turns gives you one.",
+      "spared": "Yours was still hungry, though - in a real game it would have starved."
+    },
+    "phases": {
+      "title": "The game ends after {phases} phases.",
+      "body": "A phase is {count} turns. This counter shows how many are over: the first one just ended."
+    },
+    "hunter": {
+      "title": "Drag the jaws onto your first lizard.",
+      "body": "It becomes a predator: it can hunt other lizards."
+    },
+    "enemy": {
+      "title": "A wild lizard! More hatch every phase.",
+      "body": "A hungry predator can attack a lizard on the next tile, once a turn."
+    },
+    "attack": {
+      "title": "Click the wild lizard to attack it.",
+      "body": "Red outlines mark the ones in reach."
+    },
+    "fightScale": {
+      "title": "A fight! Your lizard is on the left.",
+      "body": "The fang rolls along this scale. First it picks who goes first."
+    },
+    "fightChance": {
+      "title": "Then you take turns trying a trait.",
+      "body": "It works if the fang stops in the coloured part of the scale: the better the chance, the bigger the part."
+    },
+    "fightTurns": {
+      "yourTitle": "Your turn: double-click the jaws.",
+      "yourBody": "Red traits kill, green ones get your lizard away. Under each is its chance.",
+      "itsTitle": "Its turn: it tries to run away.",
+      "itsBody": "If that fails, it's your turn."
+    },
+    "fightEnd": {
+      "won": "You won! Your lizard ate its prey.",
+      "ran": "Your lizard got away safely.",
+      "lost": "It got away - better luck next time.",
+      "over": "The fight is over.",
+      "body": "A kill feeds the winner. An escape ends the fight with nobody hurt."
+    },
+    "defend": {
+      "title": "Wild predators will hunt your lizards too!",
+      "body": "Legs, Shell or Camouflage help them escape, a predator can bite back, and a Tail is lost instead of a life. With nothing to fight with, they're simply eaten."
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n.js";
 import { ScoreCard } from "./scoreCard.js";
 import { ScaleBackground } from "./scaleBackground.js";
 import { ScoreButton } from "./scoreButton.js";
@@ -101,12 +102,12 @@ export class ScoreScreen {
         ticker: this.options.ticker,
         ...colors,
       });
-    this.newButtonItem = makeButton("New game", () => this.data?.onNew(), {
+    this.newButtonItem = makeButton(tr("menu.newGame"), () => this.data?.onNew(), {
       rimColor: 0x7a4a0c,
       baseColor: 0xe0922a,
       lightColor: 0xffd48a,
     });
-    this.continueButtonItem = makeButton("Continue", () =>
+    this.continueButtonItem = makeButton(tr("menu.continue"), () =>
       this.data?.onContinue(),
     );
     this.newButton = this.newButtonItem.view;
@@ -166,16 +167,24 @@ export class ScoreScreen {
     this.continueButton.visible = canContinue;
     this.continueButton.eventMode = canContinue ? "static" : "none";
     const chips = [
-      { text: `Phases ${phases}` },
-      { text: `Alive ${alive} / ${lizards}`, color: alive ? 0x9be36b : 0xff8a80 },
+      { text: tr("score.phasesChip", { phases }) },
+      {
+        text: tr("score.aliveChip", { alive, lizards }),
+        color: alive ? 0x9be36b : 0xff8a80,
+      },
     ];
-    if (bonus) chips.push({ text: `Stone +${bonus.points}`, color: 0xffeb3b });
+    if (bonus) {
+      chips.push({
+        text: tr("score.stoneChip", { points: bonus.points }),
+        color: 0xffeb3b,
+      });
+    }
     if (best > 0) {
       // This game's phases if it's the new best.
       const [bestTotal, playedFor] =
         total > best ? [total, phases] : [best, bestPhases];
       chips.push({
-        text: `Best ${bestTotal} · ${playedFor} ph`,
+        text: tr("score.bestChip", { score: bestTotal, phases: playedFor }),
         color: 0xb3e5fc,
       });
     }
@@ -218,13 +227,13 @@ export class ScoreScreen {
     const bestScore = Math.max(...history.map(({ score }) => score));
     this.stats.set(
       [
-        { title: "Game", align: "left" },
-        { title: "Score", align: "right" },
-        { title: "Phases", align: "right" },
+        { title: tr("score.game"), align: "left" },
+        { title: tr("score.score"), align: "right" },
+        { title: tr("score.phases"), align: "right" },
       ],
       history
         .map(({ score, phases, current }, index) => ({
-          cells: [current ? "This game" : `#${index + 1}`, score, phases],
+          cells: [current ? tr("score.thisGame") : `#${index + 1}`, score, phases],
           highlight: score === bestScore && score > 0,
         }))
         .reverse(),

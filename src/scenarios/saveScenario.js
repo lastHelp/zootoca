@@ -1,3 +1,4 @@
+import { LANGUAGE_KEY } from "../core/i18n.js";
 import { Scenario } from "../core/scenario.js";
 import { GameMemento, TUTORIAL_KEY, clearGameStorage } from "../core/memento.js";
 import { BEST_SCORE_KEY } from "../helpers/score.js";
@@ -81,7 +82,12 @@ export class SaveScenario extends Scenario {
   forget() {
     this.stopSaving();
     this.saves.clear();
-    clearGameStorage([BEST_SCORE_KEY, HISTORY_KEY, TUTORIAL_KEY]);
+    clearGameStorage([
+      BEST_SCORE_KEY,
+      HISTORY_KEY,
+      LANGUAGE_KEY,
+      TUTORIAL_KEY,
+    ]);
   }
 
   stopSaving() {

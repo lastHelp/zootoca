@@ -1,3 +1,4 @@
+import { getNextLanguage, tr } from "../core/i18n.js";
 import { Container, FillGradient, Graphics, Text } from "pixi.js";
 import { Scene } from "../core/scene.js";
 import { ScaleBackground } from "../class/scaleBackground.js";
@@ -5,6 +6,8 @@ import { ScoreButton } from "../class/scoreButton.js";
 import { TitleLogo } from "../class/titleLogo.js";
 import { SoundButton } from "../class/soundButton.js";
 
+// Each language by its own name.
+const LANGUAGE_NAMES = { en: "English", uk: "Українська" };
 // The tutorial's buttons.
 const BLUE = { rimColor: 0x1d4468, baseColor: 0x3a86c2, lightColor: 0xa6d8f7 };
 const BUTTON_WIDTH = 230;
@@ -15,6 +18,9 @@ const TITLE_WIDTH_SHARE = 0.92;
 const TITLE_MAX_SCALE = 1.5;
 // The sound switch sits in the top-right corner, this far from the edges.
 const SOUND_MARGIN = 46;
+// The language switch is to the left of it.
+const LANGUAGE_BUTTON = { width: 150, height: 44, fontSize: 17 };
+const LANGUAGE_GAP = 56;
 
 // The first screen: the game's title on green lizard skin (the same
 // backdrop as the lizard property screen), "Continue" (only when there is
@@ -32,25 +38,30 @@ export class MainScene extends Scene {
     });
     this.onClose(() => logo.destroy());
 
-    const makeButton = (label, colors = {}) =>
-      new ScoreButton(Container, Graphics, Text, {
+    // The button and the key of its label (see relabel).
+    const labels = new Map();
+    const makeButton = (key, colors = {}) => {
+      const button = new ScoreButton(Container, Graphics, Text, {
         width: BUTTON_WIDTH,
         height: BUTTON_HEIGHT,
         fontSize: 24,
-        label,
+        label: tr(key),
         ticker: app.ticker,
         ...colors,
       });
-    const newGameButton = makeButton("New game", {
+      labels.set(button, key);
+      return button;
+    };
+    const newGameButton = makeButton("menu.newGame", {
       rimColor: 0x7a4a0c,
       baseColor: 0xe0922a,
       lightColor: 0xffd48a,
     });
-    const continueButton = makeButton("Continue");
-    const tutorialButton = makeButton("Tutorial", BLUE);
-    const resumeTutorialButton = makeButton("Resume tutorial");
-    const restartTutorialButton = makeButton("Start over", BLUE);
-    const backButton = makeButton("Back", {
+    const continueButton = makeButton("menu.continue");
+    const tutorialButton = makeButton("menu.tutorial", BLUE);
+    const resumeTutorialButton = makeButton("menu.resumeTutorial");
+    const restartTutorialButton = makeButton("menu.startOver", BLUE);
+    const backButton = makeButton("menu.back", {
       rimColor: 0x4a3a30,
       baseColor: 0x8a7364,
       lightColor: 0xd8c4b4,
@@ -76,16 +87,35 @@ export class MainScene extends Scene {
     });
     this.onClose(() => soundButton.destroy());
 
+    // Named after the language it switches to, in that language.
+    const languageButton = new ScoreButton(Container, Graphics, Text, {
+      ...LANGUAGE_BUTTON,
+      label: LANGUAGE_NAMES[getNextLanguage()],
+      ticker: app.ticker,
+      ...BLUE,
+    });
+    this.onClose(() => languageButton.destroy());
+    // Every label again, in the language it is now.
+    const relabel = () => {
+      labels.forEach((key, button) => button.setLabel(tr(key)));
+      languageButton.setLabel(LANGUAGE_NAMES[getNextLanguage()]);
+    };
+
     this.view.addChild(
       backdrop.view,
       logo.view,
       ...buttons.map((button) => button.view),
       soundButton.view,
+      languageButton.view,
     );
 
     const layout = (width, height) => {
       backdrop.layout(width, height);
       soundButton.view.position.set(width - SOUND_MARGIN, SOUND_MARGIN);
+      languageButton.view.position.set(
+        width - SOUND_MARGIN - LANGUAGE_GAP - LANGUAGE_BUTTON.width / 2,
+        SOUND_MARGIN,
+      );
       const { left, right, top, bottom } = logo.extent;
       const fitWidth = logo.width + left + right;
       const scale = Math.min(
@@ -130,6 +160,8 @@ export class MainScene extends Scene {
       backButton,
       showMenu,
       soundButton,
+      languageButton,
+      relabel,
     };
   }
 }

@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n.js";
 import { trimTail } from "../helpers/pack.js";
 import { loadHistory, newGameId, recordGame } from "../helpers/stats.js";
 import { Rectangle } from "pixi.js";
@@ -97,7 +98,7 @@ export class ScoreScenario extends Scenario {
     this.on("scene:ready", () => {
       clearTimeout(this.readyTimer);
       this.readyTimer = setTimeout(() => {
-        if (this.game && this.isGameOver()) this.show("No lizards left");
+        if (this.game && this.isGameOver()) this.show("noLizards");
       }, SHOW_DELAY_MS);
     });
     this.on("update", (ticker) => scoreScreen.update(ticker.deltaMS));
@@ -120,7 +121,7 @@ export class ScoreScenario extends Scenario {
     // Only as the SCORE_PHASE-th phase ends.
     if (phase === SCORE_PHASE && !this.shownForPhase) {
       this.shownForPhase = true;
-      this.showLater(`The ${SCORE_PHASE}th phase is over`);
+      this.showLater("phaseOver");
     }
     this.record();
   }
@@ -169,7 +170,7 @@ export class ScoreScenario extends Scenario {
     entry.figure = figure;
     if (this.getAliveCount() === 0 && !this.shownForEmpty) {
       this.shownForEmpty = true;
-      this.showLater("No lizards left");
+      this.showLater("noLizards");
     }
   }
 
@@ -200,13 +201,15 @@ export class ScoreScenario extends Scenario {
     return this.entries.filter((entry) => entry.alive).length;
   }
 
+  // `reason` - why the screen comes up: "noLizards" or "phaseOver" (see score
+  // in locales/*.json).
   showLater(reason) {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.timer = null;
       if (!this.game) return;
       // A lizard hatched meanwhile - the game goes on.
-      if (reason === "No lizards left" && this.getAliveCount() > 0) {
+      if (reason === "noLizards" && this.getAliveCount() > 0) {
         this.shownForEmpty = false;
         return;
       }
@@ -246,7 +249,7 @@ export class ScoreScenario extends Scenario {
         picture: entry.picture,
         tile: { getContext: () => figure.figure.context },
         score: total,
-        text: `life ${parts.life} · features ${parts.features} · phases ${parts.phases}${parts.ticks ? ` · ticks ${parts.ticks}` : ""}`,
+        text: tr(parts.ticks ? "score.partsWithTicks" : "score.parts", parts),
         lost: !entry.alive,
       };
     });
@@ -265,7 +268,7 @@ export class ScoreScenario extends Scenario {
     scoreScreen.open({
       entries,
       thresholds: STAR_SCORES,
-      ranks: RANKS,
+      ranks: RANKS.map((rank) => tr(`score.ranks.${rank}`)),
       best: best.score,
       bestPhases: best.phases,
       history: loadHistory().map(([id, score, phases]) => ({
@@ -280,15 +283,12 @@ export class ScoreScenario extends Scenario {
       bonus:
         stones > 0
           ? {
-              label:
-                stones === 1
-                  ? "Feature stone kept"
-                  : `Feature stones kept ×${stones}`,
+              label: tr("score.stonesKept", { count: stones }),
               points: stones * SCORE.stone,
             }
           : null,
       phases: this.phases,
-      reason,
+      reason: tr(`score.${reason}`, { phase: SCORE_PHASE }),
       onNew: () => {
         scoreScreen.close();
         // The saved progress goes with this game (see SaveScenario).

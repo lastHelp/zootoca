@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n.js";
 import { createRandom } from "../helpers/random.js";
 import {
   createCarving,
@@ -1556,7 +1557,7 @@ export class FightScreen {
     await this.rollPointer(final);
     const success = this.isInside(zone, final);
     if (success) await this.pulse(this.fighters[which].view);
-    await this.proclaim(success ? "Success!" : "Failed!", {
+    await this.proclaim(tr(success ? "fight.success" : "fight.failed"), {
       success,
       color: zone.color,
     });

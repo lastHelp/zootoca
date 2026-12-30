@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n.js";
 import {
   AlphaFilter,
   BlurFilter,
@@ -456,7 +457,7 @@ export class PredationScenario extends Scenario {
       );
       if (options.length === 0) {
         screen.setTurn(which);
-        await screen.say("No move!", 0xbdbdbd);
+        await screen.say(tr("fight.noMove"), 0xbdbdbd);
       } else {
         const best = steered(which)
           ? null

@@ -1,3 +1,8 @@
+import {
+  getNextLanguage,
+  onLanguageChange,
+  setLanguage,
+} from "../core/i18n.js";
 import { Scenario } from "../core/scenario.js";
 import { NewGameTap } from "../helpers/newGame.js";
 
@@ -6,7 +11,9 @@ import { NewGameTap } from "../helpers/newGame.js";
 // wipes the storage and opens a fresh field - with a saved game that takes
 // a second tap (see NewGameTap). "Tutorial" opens the tutorial (see
 // TutorialScenario) - one left halfway first asks whether to go on with it or
-// start it over. The title's eyes follow the pointer.
+// start it over. The language switch changes every label on the spot; the
+// other scenes are built anew each time, in the language it is by then. The
+// title's eyes follow the pointer.
 export class MainScenario extends Scenario {
   apply(game) {
     super.apply(game);
@@ -21,6 +28,8 @@ export class MainScenario extends Scenario {
       restartTutorialButton,
       backButton,
       soundButton,
+      languageButton,
+      relabel,
     } = game;
 
     // The sound switch shows and flips the music's mute.
@@ -34,6 +43,15 @@ export class MainScenario extends Scenario {
     const newGame = new NewGameTap(state, newGameButton);
     newGameButton.options.onTap = () => newGame.tap();
     this.onRevert(() => newGame.cancel());
+
+    languageButton.options.onTap = () => setLanguage(getNextLanguage());
+    this.onRevert(
+      onLanguageChange(() => {
+        // Asking to confirm or not, the button is "New game" again.
+        newGame.cancel();
+        relabel();
+      }),
+    );
 
     tutorialButton.options.onTap = () => this.openTutorial();
     resumeTutorialButton.options.onTap = () => state.openScene?.("tutorial");

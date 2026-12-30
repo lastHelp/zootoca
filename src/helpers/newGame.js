@@ -1,3 +1,4 @@
+import { LANGUAGE_KEY, tr } from "../core/i18n.js";
 import { TUTORIAL_KEY, clearGameStorage } from "../core/memento.js";
 import { MUTED_KEY } from "../core/music.js";
 import { BEST_SCORE_KEY } from "./score.js";
@@ -8,10 +9,16 @@ import { HISTORY_KEY } from "./stats.js";
 const CONFIRM_MS = 3000;
 
 // Wipes the saved game and opens a fresh field. The best score, the stats,
-// the mute choice and the tutorial's progress stay.
+// the mute and language choices and the tutorial's progress stay.
 export const startNewGame = (state) => {
   state.saves?.clear();
-  clearGameStorage([BEST_SCORE_KEY, HISTORY_KEY, MUTED_KEY, TUTORIAL_KEY]);
+  clearGameStorage([
+    BEST_SCORE_KEY,
+    HISTORY_KEY,
+    LANGUAGE_KEY,
+    MUTED_KEY,
+    TUTORIAL_KEY,
+  ]);
   state.openScene?.("field");
 };
 
@@ -36,10 +43,10 @@ export class NewGameTap {
   }
 
   askToConfirm() {
-    this.button.setLabel("Erase and start?");
+    this.button.setLabel(tr("menu.eraseAndStart"));
     this.timer = setTimeout(() => {
       this.timer = null;
-      this.button.setLabel("New game");
+      this.button.setLabel(tr("menu.newGame"));
     }, CONFIRM_MS);
   }
 

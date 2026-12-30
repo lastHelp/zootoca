@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n.js";
 import { Scenario } from "../core/scenario.js";
 import { FEATURES } from "../settings.js";
 import { getFeatureInfo } from "../helpers/featureInfo.js";
@@ -53,8 +54,8 @@ export class ReductionScenario extends Scenario {
   canRemove(figure, id) {
     const feature = this.featureOf(id);
     if (feature && figure.lizard.canLose(feature, figure)) return true;
-    const { title } = feature ? getFeatureInfo(feature) : { title: "That" };
-    return `${title} is in use right now`;
+    if (!feature) return tr("properties.cannotRemove");
+    return tr("properties.inUse", { feature: getFeatureInfo(feature).title });
   }
 
   // The feature `id` went into the red slot - taken off once the screen

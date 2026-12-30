@@ -40,7 +40,7 @@ export class FeatureInfoWindow {
       padding: 14,
       cornerRadius: 10,
       backgroundAlpha: this.options.backgroundAlpha,
-      hint: "Click anywhere to close",
+      hint: "card.clickToClose",
     });
     this.view.addChild(this.catcher, this.card.view);
   }
