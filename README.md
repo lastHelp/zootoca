@@ -12,6 +12,8 @@ You hatch lizards, explore the land and sea hidden under the fog of war, and fee
 - **Ticks:** they appear from the end of phase 3. A lizard carrying ticks needs more food, but scores more points.
 - **Score:** the score screen opens at the end of phase 12, or when no lizards are left.
 
+The **Tutorial** on the main screen teaches all of this step by step on a small scripted game. Its progress is kept apart from the real game's, so it can be left and resumed at any point.
+
 Progress is saved in the browser, and "Continue" on the main screen picks it up again.
 
 ## Getting started
@@ -45,6 +47,7 @@ Add `?seed=123` to the address to start a new game on a particular map. **This e
 | `src/scenes/` | The main screen and the field |
 | `src/scenarios/` | Game rules, one behaviour per file |
 | `src/class/` | Lizards, tiles, panels and other things on screen |
+| `src/helpers/tutorialSteps.js` | The tutorial's script: every step's words and what completes it |
 | `src/helpers/` | Map generation, routes, vision and other shared functions |
 | `test/` | Unit tests for the scenarios, and the fake game they run on |
 

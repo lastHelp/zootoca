@@ -1,5 +1,5 @@
 import { Scenario } from "../core/scenario.js";
-import { GameMemento, clearGameStorage } from "../core/memento.js";
+import { GameMemento, TUTORIAL_KEY, clearGameStorage } from "../core/memento.js";
 import { BEST_SCORE_KEY } from "../helpers/score.js";
 import { HISTORY_KEY } from "../helpers/stats.js";
 
@@ -44,8 +44,8 @@ const SAVE_EVENTS = [
 export class SaveScenario extends Scenario {
   apply(game) {
     super.apply(game);
-    const { saves } = game.state;
-    const fresh = new URLSearchParams(window.location.search).has("seed");
+    const { saves } = this;
+    const fresh = this.startsAfresh();
     if (fresh) saves.clear();
     game.memento = fresh ? null : saves.load();
     this.timer = null;
@@ -67,11 +67,26 @@ export class SaveScenario extends Scenario {
     this.onRevert(() => clearTimeout(this.timer));
   }
 
+  // The caretaker that keeps this game - the tutorial has one of its own
+  // (see TutorialSaveScenario).
+  get saves() {
+    return this.game.state.saves;
+  }
+
+  // Whether to leave the saved game be and start another one.
+  startsAfresh() {
+    return new URLSearchParams(window.location.search).has("seed");
+  }
+
   forget() {
+    this.stopSaving();
+    this.saves.clear();
+    clearGameStorage([BEST_SCORE_KEY, HISTORY_KEY, TUTORIAL_KEY]);
+  }
+
+  stopSaving() {
     this.stopped = true;
     clearTimeout(this.timer);
-    this.game.state.saves.clear();
-    clearGameStorage([BEST_SCORE_KEY, HISTORY_KEY]);
   }
 
   schedule() {
@@ -99,7 +114,7 @@ export class SaveScenario extends Scenario {
       },
     });
     if (busy) return false;
-    state.saves.save(new GameMemento(parts));
+    this.saves.save(new GameMemento(parts));
     return true;
   }
 }

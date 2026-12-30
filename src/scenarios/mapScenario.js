@@ -35,10 +35,25 @@ export class MapScenario extends Scenario {
     );
     this.on("memento:save", ({ put }) => put("m", this.save()));
     this.listen(window, "keydown", (event) => {
-      if (event.key.toLowerCase() === "m") this.rollMap(randomSeed());
+      if (event.key.toLowerCase() === "m") this.rerollMap();
     });
     this.on("turn:regrow", () => this.regrowFood());
     this.on("turn:phase", () => this.driftFood());
+  }
+
+  // "M" - another map, just like that.
+  rerollMap() {
+    this.rollMap(randomSeed());
+  }
+
+  // The map's terrain, tile by tile (see generateTerrain) - and the food on
+  // one tile of it. TutorialMapScenario rolls its own.
+  rollTerrain(tiles, options) {
+    return generateTerrain(tiles, options);
+  }
+
+  rollFoodOn(terrain, isDeep, random) {
+    return rollFood(terrain, isDeep, random);
   }
 
   rollMap(seed, saved = null) {
@@ -53,7 +68,7 @@ export class MapScenario extends Scenario {
     const { cols, rows } = this.game.grid;
     const { colSpacing, rowSpacing } = figureTemplate.getGridLayout();
     const fieldAspect = (cols * colSpacing) / (rows * rowSpacing);
-    const terrain = generateTerrain(terrainTiles, {
+    const terrain = this.rollTerrain(terrainTiles, {
       aspect: fieldAspect,
       seed,
     });
@@ -111,7 +126,7 @@ export class MapScenario extends Scenario {
     // so the terrain stays as it was.
     const foodRandom = createRandom(seed ^ 0x5eed);
     figures.forEach((figure, index) => {
-      figure.food = rollFood(
+      figure.food = this.rollFoodOn(
         terrain[index].terrain,
         isDeepSea(figure),
         foodRandom,
