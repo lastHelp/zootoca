@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n.js";
 import { createLabel } from "../helpers/labels.js";
 import { ScoreButton } from "./scoreButton.js";
 
@@ -108,7 +109,7 @@ export class TutorialHint {
       width: 116,
       height: 38,
       fontSize: 16,
-      label: "Got it",
+      label: tr("tutorial.gotIt"),
       ticker,
       tapDelayMs: 120,
       onTap: () => this.onRead(),

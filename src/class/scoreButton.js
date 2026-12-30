@@ -107,6 +107,7 @@ export class ScoreButton {
     });
     label.anchor.set(0.5);
     this.label = label;
+    this.fitLabel();
     this.body.addChild(
       shadow,
       rim,
@@ -147,6 +148,14 @@ export class ScoreButton {
 
   setLabel(text) {
     this.label.text = text;
+    this.fitLabel();
+  }
+
+  // A label too long for the button is shrunk to it.
+  fitLabel() {
+    const room = this.options.width - this.options.height * 0.6;
+    this.label.scale.set(1);
+    this.label.scale.set(Math.min(1, room / this.label.width));
   }
 
   tap() {

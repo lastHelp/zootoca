@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n.js";
 import { createLabel } from "../helpers/labels.js";
 import { ScoreButton } from "./scoreButton.js";
 
@@ -41,21 +42,16 @@ export class TutorialFinish {
       button.view.position.set(x, 88);
       return button;
     };
-    this.newGameButton = makeButton("New game", -108);
-    this.menuButton = makeButton("Main menu", 108, {
+    this.newGameButton = makeButton(tr("menu.newGame"), -108);
+    this.menuButton = makeButton(tr("menu.mainMenu"), 108, {
       rimColor: 0x7a4a0c,
       baseColor: 0xe0922a,
       lightColor: 0xffd48a,
     });
     this.card.addChild(
       background,
-      label("Congratulations!", -98, 34, true),
-      label(
-        "You've finished the tutorial. Your lizards are in good hands - enjoy the game!",
-        -24,
-        18,
-        false,
-      ),
+      label(tr("tutorial.congratulations"), -98, 34, true),
+      label(tr("tutorial.finished"), -24, 18, false),
       this.newGameButton.view,
       this.menuButton.view,
     );

@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n.js";
 import { createLabel, fillIconRow } from "../helpers/labels.js";
 
 // Default look of a FeatureInfoCard - anything passed to the constructor's
@@ -14,8 +15,9 @@ const DEFAULT_OPTIONS = {
   backgroundColor: 0x000000,
   backgroundAlpha: 0.55,
   cornerRadius: 12,
-  // The faint line at the bottom - how to get rid of the card.
-  hint: "Click anywhere to go back",
+  // The faint line at the bottom - how to get rid of the card
+  // (a key in locales/*.json).
+  hint: "card.clickToGoBack",
 };
 
 // A card telling what a feature does: its name, what it does (from
@@ -74,14 +76,17 @@ export class FeatureInfoCard {
     this.title.position.set(padding, padding);
     const textTop = padding + this.title.height + 10;
     this.text.style.wordWrapWidth = inner;
-    this.text.text = feature.description || "No details yet.";
+    this.text.text = feature.description || tr("card.noDetails");
     this.text.position.set(padding, textTop);
     // Its part in a fight: the kind, colored, over what it gives.
     const color = feature.fightColor ?? plainColor;
     const kindTop = textTop + this.text.height + 12;
     // Something that isn't a feature (ticks) tells its own kind instead.
     this.kind.text =
-      feature.kindText ?? `In a fight: ${feature.fightLabel ?? "Passive"}`;
+      feature.kindText ??
+      tr("fight.inFight", {
+        kind: feature.fightLabel ?? tr("fight.kinds.passive"),
+      });
     this.kind.style.fill = color;
     this.kind.style.wordWrapWidth = inner;
     this.kind.position.set(padding, kindTop);
@@ -104,7 +109,7 @@ export class FeatureInfoCard {
     );
     this.food.position.set(padding, foodTop);
     const hintTop = foodTop + this.food.height + 14;
-    this.hint.text = this.options.hint;
+    this.hint.text = tr(this.options.hint);
     this.hint.position.set(padding, hintTop);
     const height = hintTop + this.hint.height + padding;
     const { backgroundColor, backgroundAlpha, cornerRadius } = this.options;
@@ -117,7 +122,7 @@ export class FeatureInfoCard {
 
   // "+N to be full" (after the food icon) - or that it costs none.
   describeFood(hunger) {
-    if (hunger <= 0) return "no extra needed";
-    return `+${hunger} to be full`;
+    if (hunger <= 0) return tr("card.noExtraFood");
+    return tr("card.extraFood", { food: hunger });
   }
 }

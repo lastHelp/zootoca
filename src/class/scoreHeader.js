@@ -1,3 +1,5 @@
+import { tr } from "../core/i18n.js";
+
 // Default look of a ScoreHeader - anything passed to the constructor's
 // `options` overrides the matching key here.
 const DEFAULT_OPTIONS = {
@@ -83,7 +85,7 @@ export class ScoreHeader {
     this.hint.alpha = 0;
     this.chips = new Container();
     this.chips.alpha = 0;
-    this.badge = this.createBadge("NEW BEST!");
+    this.badge = this.createBadge(tr("score.newBest"));
     this.badge.visible = false;
     this.sparks = new Container();
     this.view.addChild(
@@ -231,8 +233,11 @@ export class ScoreHeader {
     const next = thresholds[this.earned];
     this.hint.text =
       next === undefined
-        ? "Top rank reached!"
-        : `${next - total} more for ${ranks[this.earned + 1]}`;
+        ? tr("score.topRank")
+        : tr("score.nextRank", {
+            points: next - total,
+            rank: ranks[this.earned + 1],
+          });
     this.badge.visible = newBest;
     this.burst(this.width / 2, 104, this.earned > 0 || newBest ? 36 : 12);
   }

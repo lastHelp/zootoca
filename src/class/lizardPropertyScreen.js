@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n.js";
 import { BodySpine } from "./bodySpine.js";
 import { ScaleBackground } from "./scaleBackground.js";
 import { FeatureInfoCard } from "./featureInfoCard.js";
@@ -160,7 +161,7 @@ export class LizardPropertyScreen {
     // The score screen's lizard-skin background, covering the field.
     this.background = new ScaleBackground(Graphics);
     this.backdrop = new Graphics();
-    this.title = this.createText("Lizard properties", 26, true);
+    this.title = this.createText(tr("properties.title"), 26, true);
     // The lizard's numbers under the title, each an icon and its value
     // (see open's `stats`), centered as a row.
     this.subtitle = new Container();
@@ -185,7 +186,7 @@ export class LizardPropertyScreen {
     this.content.addChild(this.stage, this.lines);
     this.passiveTable = new Container();
     this.passiveBackground = new Graphics();
-    this.passiveLabel = this.createText("Passive features", 15, true);
+    this.passiveLabel = this.createText(tr("properties.passive"), 15, true);
     this.passiveTable.addChild(this.passiveBackground, this.passiveLabel);
     // Every token, active and passive - over the rest so a focused one
     // stays bright.
@@ -302,7 +303,9 @@ export class LizardPropertyScreen {
       // A feature has gone into the red slot (see dropInSlot).
       removed: false,
     };
-    this.title.text = removal ? "Remove a feature" : "Lizard properties";
+    this.title.text = tr(
+      removal ? "properties.removeTitle" : "properties.title",
+    );
     this.removeSlot.view.visible = Boolean(removal);
     this.tileView = new this.Graphics(tile.getContext());
     this.stage.addChildAt(this.tileView, 0);
@@ -1084,7 +1087,7 @@ export class LizardPropertyScreen {
     const minus = new this.Graphics()
       .roundRect(-radius * 0.4, -radius * 0.09, radius * 0.8, radius * 0.18, 4)
       .fill({ color: 0xffffff, alpha: 0.85 });
-    const label = createLabel(this.Text, "Drop a feature\nhere to remove it", {
+    const label = createLabel(this.Text, tr("properties.removeSlot"), {
       size: 15,
       bold: true,
       color: this.options.textColor,
@@ -1184,7 +1187,7 @@ export class LizardPropertyScreen {
       token.view.alpha = 0.55;
     });
     this.follow();
-    this.showMessage(`${token.feature.title} removed`);
+    this.showMessage(tr("properties.removed", { feature: token.feature.title }));
   }
 
   // `text` in a dark plate in the middle of the screen, fading in and out

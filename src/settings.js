@@ -362,8 +362,9 @@ export const MAX_FIGHT_TRIES = 30;
 //     camouflage or shell counts against this lizard (the share cut);
 //   attackBonus, defenseBonus - the share every attack, defense of the
 //     lizard is stronger by;
-//   rule - what it does by a rule of its own, in words (the tail's, see
-//     savesWithTail in helpers/fightSuccess.js);
+//   hasRule - it does something by a rule of its own, told in words under
+//     fight.rules in locales/*.json (the tail's, see savesWithTail in
+//     helpers/fightSuccess.js);
 //   needsDiggable - a defense only on a tile that can be dug (desert or
 //     steppe, see canDigIn): the burrow's.
 // The shares are 0..1.
@@ -378,7 +379,7 @@ export const FEATURE_FIGHT = {
   sharpSight: { kind: FEATURE_FIGHT_KINDS.passive, enemyCamouflageCut: 0.15 },
   tail: {
     kind: FEATURE_FIGHT_KINDS.passive,
-    rule: "A predator's kill only bites the tail off (1 food for it) - it grows back in 2 phases (8 turns)",
+    hasRule: true,
   },
   swimming: { kind: FEATURE_FIGHT_KINDS.passive },
   seaSwimming: { kind: FEATURE_FIGHT_KINDS.defense, escapeChance: 0.6 },
@@ -390,7 +391,7 @@ export const FEATURE_FIGHT = {
     kind: FEATURE_FIGHT_KINDS.defense,
     escapeChance: 0.6,
     needsDiggable: true,
-    rule: "Only on desert or steppe: digs in and stays down there until hungry",
+    hasRule: true,
   },
   camouflage: { kind: FEATURE_FIGHT_KINDS.defense, escapeChance: 0.7 },
   predator: { kind: FEATURE_FIGHT_KINDS.attack, attackChance: 0.5 },
@@ -449,11 +450,12 @@ export const SCORE = {
 // The game's phase after which the score screen comes up by itself.
 export const SCORE_PHASE = 12;
 
-// Score needed to reach each rank after the first, and the rank titles -
-// RANKS[n] is the rank once n of the scores are passed.
+// Score needed to reach each rank after the first, and the ranks (their
+// titles: score.ranks in locales/*.json) - RANKS[n] is the rank once n of the
+// scores are passed.
 export const STAR_SCORES = [60, 150, 300];
 
-export const RANKS = ["Hatchling", "Gecko", "Skink", "Monitor"];
+export const RANKS = ["hatchling", "gecko", "skink", "monitor"];
 
 // --- Bots ---
 

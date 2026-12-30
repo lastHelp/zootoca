@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n.js";
 import { createRandom } from "../helpers/random.js";
 import { mixColors } from "../helpers/color.js";
 import {
@@ -27,7 +28,6 @@ const DEFAULT_OPTIONS = {
   // The spot a dragged token can be put back on to shed what's attached to
   // it - see setDropZone().
   dropZoneColor: 0xe53935,
-  dropZoneLabel: "Drop",
   // Ticker driving the flip animation (app.ticker). Without one the token
   // switches faces instantly.
   ticker: null,
@@ -140,14 +140,14 @@ export class TokenSlot {
   // A red hexagon marked "Drop" filling the slot, under the token - shown
   // while the token is dragged away (see setDropZone).
   createDropZone() {
-    const { radius, dropZoneColor, dropZoneLabel } = this.options;
+    const { radius, dropZoneColor } = this.options;
     const zone = new this.Container();
     const shape = new this.Graphics();
     this.drawHexagon(shape, radius)
       .fill({ color: dropZoneColor, alpha: 0.35 })
       .stroke({ width: 2, color: dropZoneColor });
     const label = new this.Text({
-      text: dropZoneLabel,
+      text: tr("field.drop"),
       style: {
         fill: dropZoneColor,
         fontFamily: "Arial",

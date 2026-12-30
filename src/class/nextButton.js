@@ -1,10 +1,10 @@
+import { tr } from "../core/i18n.js";
 import { mixColors } from "../helpers/color.js";
 
 // Default look of a NextButton - anything passed to the constructor's
 // `options` overrides the matching key here.
 const DEFAULT_OPTIONS = {
   radius: 36,
-  label: "Next",
   fontSize: 17,
   rimColor: 0x145c27, // dark edge and shadow
   baseColor: 0x2fae4a,
@@ -192,7 +192,7 @@ export class NextButton {
     this.shineBand.mask = shineMask;
 
     this.label = new Text({
-      text: this.options.label,
+      text: tr("field.next"),
       style: {
         fontFamily: "Arial",
         fontWeight: "bold",

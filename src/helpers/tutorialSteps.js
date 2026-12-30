@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n.js";
 import {
   FEATURES,
   SCORE_PHASE,
@@ -7,13 +8,13 @@ import {
 
 // The tutorial's script, step by step - just data, played by
 // TutorialScenario, which every callback gets as `t`. The game's words for
-// it all: a step's title stays within eight words or so, the rest goes under
-// it, smaller.
+// it all are under tutorial in locales/*.json, by the step's id: a title stays
+// within eight words or so, the rest goes under it, smaller.
 //
 // A step is:
 //   id - its name in a save;
 //   part - which of the PARTS of the tutorial it belongs to;
-//   title, body - what the prompt says; a string, or (t) => string;
+//   title, body - what the prompt says; (t) => string (see say);
 //   spots(t) - what the prompt points at, the first one with its bubble (see
 //     TutorialScenario's ...Spot methods); null entries are left out;
 //   path(t) - [from, to] spots, for a drag shown by a little hand;
@@ -49,10 +50,13 @@ export const PARTS = 8;
 const isToken = (t, thing, id) =>
   thing.kind === "token" && thing.slot === t.slotOf(id);
 
-// `text` while the token `id` shows its feature - how to turn it back if the
+// The words under tutorial.`key`, in the language it is when they're shown.
+const say = (key, params) => () => tr(`tutorial.${key}`, params);
+
+// `text()` while the token `id` shows its feature - how to turn it back if the
 // player has turned it to its "+1".
 const facing = (id, text) => (t) =>
-  t.isPlusOne(id) ? "Click the token to turn it back." : text;
+  t.isPlusOne(id) ? tr("tutorial.turnBack") : text();
 
 // A game left here before the token had to be earned first has none to show:
 // back to earning it.
@@ -66,7 +70,7 @@ export const TUTORIAL_STEPS = [
   {
     id: "flip",
     part: 1,
-    title: "Click this trait token to flip it.",
+    title: say("flip.title"),
     spots: (t) => [t.tokenSpot(FIRST)],
     allows: (t, thing) => isToken(t, thing, FIRST),
     done: (t) => t.isPlusOne(FIRST),
@@ -74,8 +78,8 @@ export const TUTORIAL_STEPS = [
   {
     id: "hatch",
     part: 1,
-    title: "Drag the +1 onto any foggy tile.",
-    body: "A new lizard will hatch there.",
+    title: say("hatch.title"),
+    body: say("hatch.body"),
     spots: (t) => [t.tokenSpot(FIRST)],
     path: (t) => [t.tokenSpot(FIRST), t.fieldSpot()],
     allows: (t, thing) => isToken(t, thing, FIRST),
@@ -91,22 +95,22 @@ export const TUTORIAL_STEPS = [
   {
     id: "food",
     part: 2,
-    title: "Your main goal: keep your lizards fed.",
-    body: `The bar shows how full a lizard is. One still hungry after its ${TURNS_PER_PHASE} turns starves.`,
+    title: say("food.title"),
+    body: say("food.body", { count: TURNS_PER_PHASE }),
     enter: (t) => t.putInsect(),
     spots: (t) => [t.gaugeSpot("food"), t.tileSpot(t.insectTile)],
   },
   {
     id: "steps",
     part: 2,
-    title: "The boot counts steps left this turn.",
-    body: "Moving to another tile uses them up.",
+    title: say("steps.title"),
+    body: say("steps.body"),
     spots: (t) => [t.gaugeSpot("steps")],
   },
   {
     id: "eat",
     part: 2,
-    title: "Click the insect's tile to eat it.",
+    title: say("eat.title"),
     spots: (t) => [t.tileSpot(t.insectTile)],
     allows: (t, thing) =>
       thing.kind === "tile" && thing.figure === t.insectTile,
@@ -115,8 +119,8 @@ export const TUTORIAL_STEPS = [
   {
     id: "next",
     part: 2,
-    title: "No steps left? Click Next.",
-    body: "A new turn starts, and your lizard gets its steps back.",
+    title: say("next.title"),
+    body: say("next.body"),
     spots: (t) => [t.nextSpot()],
     allows: (t, thing) => thing.kind === "next",
     done: (t) => t.lizards[0].stepsLeft > 0,
@@ -126,8 +130,8 @@ export const TUTORIAL_STEPS = [
   {
     id: "grow",
     part: 3,
-    title: facing(PAW, "Drag the paw onto your lizard."),
-    body: `It grows legs and walks ${FEATURES.legs.landRange} tiles a turn. Its icon on the right works too.`,
+    title: facing(PAW, say("grow.title")),
+    body: say("grow.body", { count: FEATURES.legs.landRange }),
     spots: (t) => [t.tokenSpot(PAW)],
     path: (t) =>
       t.isPlusOne(PAW) ? null : [t.tokenSpot(PAW), t.lizardSpot()],
@@ -140,7 +144,7 @@ export const TUTORIAL_STEPS = [
   {
     id: "inspect",
     part: 3,
-    title: facing(LAST, "Double-click this token to read about it."),
+    title: facing(LAST, say("inspect.title")),
     spots: (t) => [t.tokenSpot(LAST)],
     allows: (t, thing) => isToken(t, thing, LAST),
     done: (t) => t.game.featureInfoWindow.isOpen,
@@ -148,8 +152,8 @@ export const TUTORIAL_STEPS = [
   {
     id: "cost",
     part: 3,
-    title: "Every trait makes a lizard hungrier.",
-    body: `This one needs ${FEATURES[LAST].hunger} more food each time. Click anywhere to close.`,
+    title: say("cost.title"),
+    body: say("cost.body", { food: FEATURES[LAST].hunger }),
     spots: (t) => [t.infoFoodSpot()],
     done: (t) => !t.game.featureInfoWindow.isOpen,
     resumeAt: "inspect",
@@ -159,16 +163,16 @@ export const TUTORIAL_STEPS = [
   {
     id: "tick",
     part: 4,
-    title: "Watch out: that's a tick!",
-    body: `It clings to a lizard that stops there, for the rest of the game: +${TICK_HUNGER} hunger.`,
+    title: say("tick.title"),
+    body: say("tick.body", { hunger: TICK_HUNGER }),
     enter: (t) => t.putTick(),
     spots: (t) => [t.tileSpot(t.tickTile)],
   },
   {
     id: "tickCure",
     part: 4,
-    title: "Some traits protect against ticks.",
-    body: "Venom can kill them, Shedding drops them with the old skin, a Shell may bounce them off.",
+    title: say("tickCure.title"),
+    body: say("tickCure.body"),
     spots: (t) => [t.tileSpot(t.tickTile)],
   },
 
@@ -176,7 +180,7 @@ export const TUTORIAL_STEPS = [
   {
     id: "open",
     part: 5,
-    title: "Double-click your lizard's icon.",
+    title: say("open.title"),
     spots: (t) => [t.gaugeSpot("avatar")],
     allows: (t, thing) => thing.kind === "avatar",
     done: (t) => t.game.propertyScreen.isOpen,
@@ -184,8 +188,8 @@ export const TUTORIAL_STEPS = [
   {
     id: "look",
     part: 5,
-    title: "Here are all of its traits.",
-    body: "At the top: food eaten and steps left.",
+    title: say("look.title"),
+    body: say("look.body"),
     onScreen: true,
     spots: (t) => [t.screenStatsSpot()],
     back: { when: (t) => !t.game.propertyScreen.isOpen, to: "open" },
@@ -194,7 +198,7 @@ export const TUTORIAL_STEPS = [
   {
     id: "read",
     part: 5,
-    title: "Double-click the trait to read about it.",
+    title: say("read.title"),
     onScreen: true,
     spots: (t) => [t.screenTokenSpot()],
     back: { when: (t) => !t.game.propertyScreen.isOpen, to: "open" },
@@ -204,7 +208,7 @@ export const TUTORIAL_STEPS = [
   {
     id: "close",
     part: 5,
-    title: "Done reading? Close this screen.",
+    title: say("close.title"),
     onScreen: true,
     spots: (t) => [t.screenCloseSpot()],
     done: (t) => !t.game.propertyScreen.isOpen,
@@ -215,8 +219,8 @@ export const TUTORIAL_STEPS = [
   {
     id: "flipAgain",
     part: 6,
-    title: "Lizards can hatch with traits too.",
-    body: "Click this token to flip it to its +1.",
+    title: say("flipAgain.title"),
+    body: say("flipAgain.body"),
     spots: (t) => [t.tokenSpot(LAST)],
     allows: (t, thing) => isToken(t, thing, LAST),
     done: (t) => t.isPlusOne(LAST),
@@ -224,8 +228,8 @@ export const TUTORIAL_STEPS = [
   {
     id: "attach",
     part: 6,
-    title: facing(EYE, "Drag the eye onto the +1."),
-    body: "The lizard will hatch with Sharp sight.",
+    title: facing(EYE, say("attach.title")),
+    body: say("attach.body"),
     spots: (t) => [t.tokenSpot(EYE), t.tokenSpot(LAST)],
     path: (t) =>
       t.isPlusOne(EYE) ? null : [t.tokenSpot(EYE), t.tokenSpot(LAST)],
@@ -235,8 +239,8 @@ export const TUTORIAL_STEPS = [
   {
     id: "hatchAgain",
     part: 6,
-    title: "Now drag it onto a free tile.",
-    body: "This time it has to be a tile out of the fog.",
+    title: say("hatchAgain.title"),
+    body: say("hatchAgain.body"),
     spots: (t) => [t.tokenSpot(LAST)],
     path: (t) => [t.tokenSpot(LAST), t.tileSpot(t.freeTile)],
     allows: (t, thing) => isToken(t, thing, LAST),
@@ -252,8 +256,8 @@ export const TUTORIAL_STEPS = [
   {
     id: "collect",
     part: 7,
-    title: "Insects everywhere! Move both lizards to eat.",
-    body: "Click a lizard or its icon to pick it. Go on until both are out of steps.",
+    title: say("collect.title"),
+    body: say("collect.body"),
     enter: (t) => t.scatterInsects(),
     spots: (t) => t.lizardsWithSteps.map((lizard) =>
       t.gaugeSpot("steps", lizard),
@@ -264,7 +268,7 @@ export const TUTORIAL_STEPS = [
   {
     id: "nextAgain",
     part: 7,
-    title: "Everyone has moved. Click Next.",
+    title: say("nextAgain.title"),
     spots: (t) => [t.nextSpot()],
     allows: (t, thing) => thing.kind === "next",
     done: (t) => t.lizardsWithSteps.length > 0,
@@ -273,13 +277,15 @@ export const TUTORIAL_STEPS = [
     id: "survive",
     part: 7,
     title: (t) => {
-      if (t.game.nextButton.isShown) return "Click Next.";
-      return t.lizards[0].isFull
-        ? "It's full! Use up everyone's steps."
-        : "Keep eating until the bar is full.";
+      if (t.game.nextButton.isShown) return tr("tutorial.survive.clickNext");
+      return tr(
+        t.lizards[0].isFull ? "tutorial.survive.full" : "tutorial.survive.hungry",
+      );
     },
     body: (t) =>
-      `Turns until your first lizard must be full: ${TURNS_PER_PHASE - t.lizards[0].phaseTurn}. In a real game it starves if it isn't.`,
+      tr("tutorial.survive.body", {
+        turns: TURNS_PER_PHASE - t.lizards[0].phaseTurn,
+      }),
     // Its four turns are over: nothing to say till the token is there.
     spots: (t) => {
       if (t.lizards[0].phaseCount > 0) return [];
@@ -299,21 +305,19 @@ export const TUTORIAL_STEPS = [
   {
     id: "reward",
     part: 7,
-    title: "Your lizard earned you a new token!",
+    title: say("reward.title"),
     back: unearned,
     body: (t) =>
-      `Its hexagon gains a piece every turn. Each lizard that survives ${TURNS_PER_PHASE} turns gives you one.` +
-      (t.wasSpared
-        ? " Yours was still hungry, though - in a real game it would have starved."
-        : ""),
+      tr("tutorial.reward.body", { count: TURNS_PER_PHASE }) +
+      (t.wasSpared ? ` ${tr("tutorial.reward.spared")}` : ""),
     spots: (t) => [t.tokenSpot(TUTORIAL_REWARD), t.gaugeSpot("token")],
   },
   {
     id: "phases",
     part: 7,
-    title: `The game ends after ${SCORE_PHASE} phases.`,
+    title: say("phases.title", { phases: SCORE_PHASE }),
     back: unearned,
-    body: `A phase is ${TURNS_PER_PHASE} turns. This counter shows how many are over: the first one just ended.`,
+    body: say("phases.body", { count: TURNS_PER_PHASE }),
     spots: (t) => [t.phaseSpot()],
   },
 
@@ -321,8 +325,8 @@ export const TUTORIAL_STEPS = [
   {
     id: "hunter",
     part: 8,
-    title: facing(TUTORIAL_REWARD, "Drag the jaws onto your first lizard."),
-    body: "It becomes a predator: it can hunt other lizards.",
+    title: facing(TUTORIAL_REWARD, say("hunter.title")),
+    body: say("hunter.body"),
     spots: (t) => [t.tokenSpot(TUTORIAL_REWARD)],
     path: (t) =>
       t.isPlusOne(TUTORIAL_REWARD)
@@ -336,16 +340,16 @@ export const TUTORIAL_STEPS = [
   {
     id: "enemy",
     part: 8,
-    title: "A wild lizard! More hatch every phase.",
-    body: "A hungry predator can attack a lizard on the next tile, once a turn.",
+    title: say("enemy.title"),
+    body: say("enemy.body"),
     enter: (t) => t.hatchEnemy(),
     spots: (t) => [t.tileSpot(t.enemyTile)],
   },
   {
     id: "attack",
     part: 8,
-    title: "Click the wild lizard to attack it.",
-    body: "Red outlines mark the ones in reach.",
+    title: say("attack.title"),
+    body: say("attack.body"),
     wake: (t) => t.pickFirstLizard(),
     spots: (t) => [t.tileSpot(t.enemyTile)],
     allows: (t, thing) =>
@@ -355,8 +359,8 @@ export const TUTORIAL_STEPS = [
   {
     id: "fightScale",
     part: 8,
-    title: "A fight! Your lizard is on the left.",
-    body: "The fang rolls along this scale. First it picks who goes first.",
+    title: say("fightScale.title"),
+    body: say("fightScale.body"),
     inFight: true,
     spots: (t) => [t.fightScaleSpot()],
     resumeAt: "attack",
@@ -364,8 +368,8 @@ export const TUTORIAL_STEPS = [
   {
     id: "fightChance",
     part: 8,
-    title: "Then you take turns trying a trait.",
-    body: "It works if the fang stops in the coloured part of the scale: the better the chance, the bigger the part.",
+    title: say("fightChance.title"),
+    body: say("fightChance.body"),
     inFight: true,
     spots: (t) => [t.fightScaleSpot()],
     resumeAt: "attack",
@@ -374,13 +378,17 @@ export const TUTORIAL_STEPS = [
     id: "fightTurns",
     part: 8,
     title: (t) =>
-      t.fight?.isPlayers
-        ? "Your turn: double-click the jaws."
-        : "Its turn: it tries to run away.",
+      tr(
+        t.fight?.isPlayers
+          ? "tutorial.fightTurns.yourTitle"
+          : "tutorial.fightTurns.itsTitle",
+      ),
     body: (t) =>
-      t.fight?.isPlayers
-        ? "Red traits kill, green ones get your lizard away. Under each is its chance."
-        : "If that fails, it's your turn.",
+      tr(
+        t.fight?.isPlayers
+          ? "tutorial.fightTurns.yourBody"
+          : "tutorial.fightTurns.itsBody",
+      ),
     inFight: true,
     enter: (t) => t.startFight(),
     spots: (t) => t.fightTurnSpots(),
@@ -390,20 +398,16 @@ export const TUTORIAL_STEPS = [
   {
     id: "fightEnd",
     part: 8,
-    title: (t) =>
-      ({
-        won: "You won! Your lizard ate its prey.",
-        ran: "Your lizard got away safely.",
-        lost: "It got away - better luck next time.",
-      })[t.outcome] ?? "The fight is over.",
-    body: "A kill feeds the winner. An escape ends the fight with nobody hurt.",
+    // "won", "ran" or "lost".
+    title: (t) => tr(`tutorial.fightEnd.${t.outcome ?? "over"}`),
+    body: say("fightEnd.body"),
     spots: (t) => [t.lizardSpot()],
   },
   {
     id: "defend",
     part: 8,
-    title: "Wild predators will hunt your lizards too!",
-    body: "Legs, Shell or Camouflage help them escape, a predator can bite back, and a Tail is lost instead of a life. With nothing to fight with, they're simply eaten.",
+    title: say("defend.title"),
+    body: say("defend.body"),
     spots: (t) => t.lizards.map((lizard) => t.gaugeSpot("avatar", lizard)),
   },
 ];

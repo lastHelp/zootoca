@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n.js";
 import { CanvasSource, Rectangle, Texture } from "pixi.js";
 import { Scenario } from "../core/scenario.js";
 import { getCalm, isInWater } from "../helpers/calm.js";
@@ -137,7 +138,9 @@ export class PropertyScenario extends Scenario {
           drawIcon: drawFoodIcon,
           text:
             `${lizard.eaten} / ${lizard.hunger}` +
-            (lizard.hasFatReserve ? ` (+${lizard.fat} fat)` : ""),
+            (lizard.hasFatReserve
+              ? ` ${tr("properties.fat", { fat: lizard.fat })}`
+              : ""),
         },
         {
           drawIcon: drawStepsIcon,
@@ -163,19 +166,18 @@ export class PropertyScenario extends Scenario {
   describeTicks(lizard, ticks) {
     return {
       id: "ticks",
-      title: ticks > 1 ? `Ticks ×${ticks}` : "Tick",
-      description:
-        "Picked up off a tile it stopped on - a tick stays on the lizard " +
-        "for good. Each one makes it need more food to be full, but is " +
-        "worth points.",
+      title: tr("ticks.title", { count: ticks }),
+      description: tr("ticks.description"),
       drawIcon: drawTickGlyph,
       hunger: ticks * TICK_HUNGER,
       anchor: lizard.getTickPoint(lizard.ticks[0]),
       fightColor: 0xd2452b,
-      kindText: "Parasite",
+      kindText: tr("ticks.kind"),
       // Not a feature - never dragged into a reduction's red slot.
       fixed: true,
-      fightLines: [`+${SCORE.tick} score each (+${ticks * SCORE.tick} in all)`],
+      fightLines: [
+        tr("ticks.score", { each: SCORE.tick, total: ticks * SCORE.tick }),
+      ],
     };
   }
 

@@ -1,3 +1,4 @@
+import { tr } from "../core/i18n.js";
 import { BodySpine } from "./bodySpine.js";
 
 // Default look of a ScoreCard - anything passed to the constructor's
@@ -98,7 +99,7 @@ export class ScoreCard {
     });
     this.value.position.set(this.textX, this.barY - 40);
     this.note = new Text({
-      text: isLost ? "Lost" : entry.text,
+      text: isLost ? tr("score.lost") : entry.text,
       style: this.textStyle(13, false),
     });
     this.note.alpha = 0.75;
